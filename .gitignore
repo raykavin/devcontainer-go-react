@@ -31,8 +31,12 @@ out/
 !.env.example
 
 # --- Config (real values; keep only *.example.yml versioned) ---
-configs/*.yml
-!configs/*.example.yml
+**/configs/*.yml
+!**/configs/*.example.yml
+
+# --- AI agents (personal files; versioned templates use *.example.*) ---
+CLAUDE.local.md
+.claude/settings.local.json
 
 # --- Logs / temp ---
 *.log
