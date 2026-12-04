@@ -70,11 +70,17 @@ if [ -n "$GOPRIVATE" ]; then
 fi
 
 log "Installing Go development tools"
-go install golang.org/x/tools/gopls@latest
-go install golang.org/x/tools/cmd/goimports@latest
-go install github.com/go-delve/delve/cmd/dlv@latest
-go install honnef.co/go/tools/cmd/staticcheck@latest
-go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+# A tool's latest release may require a newer Go than the image ships.
+# GOTOOLCHAIN=auto lets `go install` download that toolchain (cached in the
+# go_pkg volume) only to build the tool; the project keeps using the image's
+# Go version.
+GOTOOLCHAIN=auto go install golang.org/x/tools/gopls@latest
+GOTOOLCHAIN=auto go install golang.org/x/tools/cmd/goimports@latest
+GOTOOLCHAIN=auto go install github.com/go-delve/delve/cmd/dlv@latest
+GOTOOLCHAIN=auto go install honnef.co/go/tools/cmd/staticcheck@latest
+# v2 module path: the v1 line (github.com/golangci/golangci-lint/cmd/...) is
+# frozen at v1.64.x and reports false typecheck errors on current Go versions.
+GOTOOLCHAIN=auto go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 
 log "Verifying installed Go tools"
 gopls version
