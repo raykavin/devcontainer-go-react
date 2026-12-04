@@ -39,12 +39,22 @@ if git show-ref --verify --quiet "refs/heads/$GIT_INIT_DEFAULT_BRANCH"; then
   git branch --set-upstream-to="origin/$GIT_INIT_DEFAULT_BRANCH" "$GIT_INIT_DEFAULT_BRANCH" 2>/dev/null || true
 fi
 
-if [ -n "$GO_PROXY_HOST" ] && [ -n "$GO_PROXY_PORT" ] && [ -n "$GIT_CONFIG_DEV_USERNAME" ] && [ -n "$GIT_CONFIG_TOKEN" ]; then
+if [ -n "$GO_PRIVATE_PROXY_HOST" ] && [ -n "$GO_PRIVATE_PROXY_PORT" ] && [ -n "$GIT_CONFIG_DEV_USERNAME" ] && [ -n "$GIT_CONFIG_TOKEN" ]; then
   log "Go private proxy env vars detected, running proxy-setup.sh"
   sh "$WORKSPACE/.devcontainer/proxy-setup.sh"
 else
   info "Go private proxy env vars not set, skipping proxy-setup.sh"
 fi
+
+# node_modules, the pnpm store and the Claude Code state are named volumes,
+# owned by root on first creation. Fixed before the AI tooling step, which
+# installs plugins and skills into ~/.claude.
+sh "$WORKSPACE/.devcontainer/post-start.sh"
+
+# Optional AI tooling (Claude Code CLI, ECC, add-ons). Never fails the container setup.
+log "Setting up optional AI tooling"
+sh "$WORKSPACE/.devcontainer/setup-ai.sh" \
+  || info "AI tooling setup incomplete (see messages above). Retry with: make ai-setup"
 
 log "Setting up backend (Go)"
 cd "$BACKEND_DIR"
@@ -91,9 +101,6 @@ log "Running initial backend lint"
 golangci-lint run || true
 
 log "Setting up frontend (React, package manager: $PKG_MANAGER)"
-
-# node_modules, the pnpm store and the Claude Code state are named volumes, owned by root on first creation
-sh "$WORKSPACE/.devcontainer/post-start.sh"
 
 if [ "$PKG_MANAGER" = "pnpm" ]; then
   if ! command -v pnpm > /dev/null 2>&1; then

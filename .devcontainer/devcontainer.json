@@ -6,18 +6,25 @@
     ],
     "service": "workspace",
     "remoteUser": "vscode",
+    // Personal values (Git identity, tokens, Go proxy, MCP credentials, the
+    // dev API origin) are loaded from .devcontainer/.env.local by
+    // docker-compose.yml (env_file). Do not declare them here: containerEnv
+    // overrides env_file.
     "containerEnv": {
-        "TZ": "America/Belem",
+        // Package manager for frontend/ (managed by init.sh): "pnpm" or "npm"
         "PKG_MANAGER": "pnpm",
-        "PROJECT_NAME": "my-app",
-        "GIT_CONFIG_DEV_USERNAME": "your_username",
-        "GIT_CONFIG_DEV_EMAIL": "your_email@domain.com",
-        "GIT_CONFIG_TOKEN": "",
-        "GIT_REPO_ADDRESS": "github.com/your_username/my-app.git",
-        "GIT_INIT_DEFAULT_BRANCH": "feat/initial-setup",
-        "GO_PROXY_HOST": "",
-        "GO_PROXY_PORT": "",
-        "VITE_API_BASE_URL": "http://localhost:3000"
+        // Keeps ~/.claude.json (onboarding, trusted folders, MCP approvals)
+        // inside the persistent claude_code volume mounted at ~/.claude
+        "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+        // Optional AI tooling installed by .devcontainer/setup-ai.sh.
+        // Managed by init.sh; accepted values: "true" or "false"
+        "AI_INSTALL_CLAUDE": "true",
+        "AI_INSTALL_ECC": "false",
+        // Optional Claude Code add-ons, space-separated (managed by init.sh):
+        // ponytail grill-me caveman agent-browser find-skills
+        // web-design-guidelines anti-ui-slop ui-design image-to-ui ui-radar
+        // canvas-design seo-audit ai-seo
+        "AI_ADDONS": "ponytail grill-me caveman agent-browser find-skills web-design-guidelines"
     },
     "forwardPorts": [
         3000,
@@ -39,6 +46,7 @@
     "customizations": {
         "vscode": {
             "extensions": [
+                "anthropic.claude-code", // ai:claude-extension (managed by init.sh)
                 "golang.Go",
                 "liuchao.go-struct-tag",
                 "yokoe.vscode-postfix-go",

@@ -20,6 +20,8 @@ services:
     container_name: workspaces_dev
     restart: on-failure
     working_dir: /workspaces
+    env_file:
+      - .env.local
     build:
       context: .
       target: development
