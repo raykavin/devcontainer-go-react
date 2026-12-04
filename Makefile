@@ -5,7 +5,7 @@ VERSION      ?= 1.0.0
 .PHONY: help
 help:
 	@echo "Available targets:"
-	@echo "  back-run           Run the Go backend (backend/)"
+	@echo "  back-run           Run the Go API (go run ./cmd/api in backend/)"
 	@echo "  back-test          Run backend tests"
 	@echo "  back-lint          Run golangci-lint on the backend"
 	@echo "  back-build         Build production backend image (backend/Dockerfile)"
@@ -13,8 +13,9 @@ help:
 	@echo "  back-mocks         Generate backend mocks (pass args as MOCK_ARGS)"
 	@echo "  back-swagger       Generate backend Swagger docs (scripts/sh/swagger.sh)"
 	@echo "  front-dev          Start the Vite dev server (frontend/)"
-	@echo "  front-test         Run frontend tests"
-	@echo "  front-lint         Run frontend lint"
+	@echo "  front-test         Run frontend tests (notice only until a test script exists)"
+	@echo "  front-lint         Run frontend lint (ESLint)"
+	@echo "  front-typecheck    Type-check the frontend (tsc -b)"
 	@echo "  front-build        Build the frontend for production (dist/)"
 	@echo "  front-build-image  Build production frontend image (frontend/Dockerfile)"
 	@echo "  dev                Run backend and frontend together"
@@ -23,7 +24,7 @@ help:
 
 .PHONY: back-run
 back-run:
-	@cd backend && go run .
+	@cd backend && go run ./cmd/api
 
 .PHONY: back-test
 back-test:
@@ -55,13 +56,21 @@ back-swagger:
 front-dev:
 	@cd frontend && $(PKG_MANAGER) run dev -- --host
 
+# The fallback applies only when package.json has no such script; a failing
+# script still fails the target (and make test / make lint).
 .PHONY: front-test
 front-test:
-	@cd frontend && $(PKG_MANAGER) run test || echo "No frontend test script defined"
+	@cd frontend && if grep -q '"test":' package.json; then $(PKG_MANAGER) run test; \
+		else echo "No frontend test script defined (no test runner configured yet)"; fi
 
 .PHONY: front-lint
 front-lint:
-	@cd frontend && $(PKG_MANAGER) run lint || echo "No frontend lint script defined"
+	@cd frontend && if grep -q '"lint":' package.json; then $(PKG_MANAGER) run lint; \
+		else echo "No frontend lint script defined"; fi
+
+.PHONY: front-typecheck
+front-typecheck:
+	@cd frontend && $(PKG_MANAGER) run typecheck
 
 .PHONY: front-build
 front-build:
