@@ -23,8 +23,16 @@ Claude Code-specific guidance to this file.
 | --- | --- |
 | `/implement-feature` | Adding or changing an endpoint, use case, entity, repository, integration, screen, component or the API calls between them. |
 | `/validate` | Before reporting any code change as done (checks the side(s) that changed). |
+| `/handoff [ler\\|focus]` | Save verified session state or read it in a fresh session. User-invoked only. |
 | `/bootstrap-project` | Turning a fresh clone of the template into a real project. User-invoked only. |
 | `/deploy` | Building/pushing the production images. User-invoked only. |
+
+Use the user-invoked `/handoff` skill before clearing a long session or
+when repeated failures indicate context degradation. The skill writes the
+root `handoff.md` from verified files and Git evidence, including failed
+attempts. After the user runs `/clear`, `/handoff ler` verifies the current
+state and asks before continuing. Do not clear automatically or resume
+unrelated work from an old handoff.
 
 ## Commands (`.claude/commands/`)
 
