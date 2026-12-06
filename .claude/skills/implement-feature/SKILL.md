@@ -21,6 +21,10 @@ Work through the steps in order. Architecture and layer rules are in
   `usecase`, `adapter/inbound/http`, `adapter/outbound`; frontend
   `src/api/`, `src/features/<feature>/`, `src/components/`.
 
+For complex or cross-module changes, use plan mode or ECC planning when
+available and useful, not both by default. Simple changes need no separate
+planning agent. Preserve approval gates and project architecture.
+
 ## 2. Identify affected contracts
 
 - Existing route (request/response shape, status code, verb)? A break needs
@@ -39,6 +43,11 @@ Work through the steps in order. Architecture and layer rules are in
   functions, hooks, forms, tables, empty/error states.
 - Backend: check gobox (`.claude/docs/gobox.md`) and `go.mod`. Frontend:
   check `package.json`, `src/components/` and the tokens in `src/index.css`.
+
+- Apply Ponytail guidance when enabled: choose the smallest coherent solution
+  after checking reuse. Prefer existing dependencies and standard library
+  features; add abstractions only for concrete needs. Keep required layers,
+  contracts, security checks and tests intact.
 
 ## 4. Backend (in `backend/`)
 
@@ -87,7 +96,12 @@ Don't refactor unrelated code; list improvement opportunities in the report.
 
 ## 7. Validate and document
 
-- Run `/validate` (it checks the side(s) that changed).
+- For substantial changes, review the diff for unnecessary code, using
+  Ponytail review when available and read-only. Use relevant ECC specialists
+  only when their expertise adds coverage beyond the project reviewers.
+  Consolidate findings; fix approved in-scope issues before final validation.
+- Run `/validate` (it checks the side(s) that changed). If a review causes
+  further edits, repeat the affected checks.
 - Update `README.md`/`MANUAL.md` and the agent instructions if the change
   alters what they describe.
 - Optionally ask `code-reviewer`, plus `security-auditor` for auth/secrets
