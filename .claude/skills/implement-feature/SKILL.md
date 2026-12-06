@@ -108,17 +108,18 @@ Don't refactor unrelated code; list improvement opportunities in the report.
 
 ## 7. Validate and document
 
-- For substantial changes, review the diff for unnecessary code, using
-  Ponytail review when available and read-only. Use relevant ECC specialists
-  only when their expertise adds coverage beyond the project reviewers.
-  Consolidate findings; fix approved in-scope issues before final validation.
+- Select native reviewers using the risk criteria in `CLAUDE.md`.
+  Delegate `code-reviewer` for substantial implementation and
+  `security-auditor` for security-sensitive changes, even small ones.
+  Include the UI review from the frontend step when applicable; reuse its
+  evidence and do not delegate it twice. Run independent reviews in
+  parallel when useful. Use Ponytail or ECC only for concrete gaps.
+  Consolidate findings and fix in-scope issues subject to approval gates
+  before final validation.
 - Run `/validate` (it checks the side(s) that changed). If a review causes
   further edits, repeat the affected checks.
 - Update `README.md`/`MANUAL.md` and the agent instructions if the change
   alters what they describe.
-- Optionally ask `code-reviewer`, plus `security-auditor` for auth/secrets
-  changes, to review the diff. Reuse the UI review above rather than
-  delegating it again (`/review-changes` is the user-invoked combined review).
 
 ## 8. Report
 
