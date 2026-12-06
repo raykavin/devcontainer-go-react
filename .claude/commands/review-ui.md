@@ -28,6 +28,6 @@ Changed UI files (`git status --short frontend`):
 4. Add `web-design-guidelines` or an ECC accessibility specialist only
    for a concrete gap in the project review. Keep all reviews read-only,
    avoid external design searches and merge duplicate findings.
-5. Return one report grouped as **Blocking**, **Should fix** and **Nit**,
-   with `path:line`, the problem, who is affected and the concrete fix.
+5. Return one report grouped as **Critical**, **Blocking**, **Should fix** and **Nit**,
+   with `path:line`, evidence, impact, the affected screen/state and the concrete fix. Distinguish static inference from browser evidence.
 6. Do not modify files. End by asking which findings to fix.
