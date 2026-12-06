@@ -172,7 +172,7 @@ postgres_data  →  Postgres data of the dev database service
 | `.claude/rules/typescript/*.md` | TypeScript, frontend tooling and dependencies | Same, for `frontend/` TypeScript and config files |
 | `.claude/rules/react/*.md` | Components, hooks, state and forms; API integration; accessibility, responsiveness, visual consistency and SEO; frontend tests | Same, for `frontend/src/` files |
 | `.claude/docs/*.md` | References: gobox catalog, API and persistence patterns, backend ↔ frontend integration, React patterns, UI guidelines (internal vs public) | Only when a rule or skill points to them |
-| `.claude/skills/*/SKILL.md` | Procedures: `/implement-feature`, `/validate`, `/bootstrap-project`, `/deploy` | Description always (except the user-only `/bootstrap-project` and `/deploy`); body when invoked |
+| `.claude/skills/*/SKILL.md` | Procedures: `/implement-feature`, `/validate`, `/handoff`, `/bootstrap-project`, `/deploy` | Description always (except the user-only `/bootstrap-project` and `/deploy`); body when invoked |
 | `.claude/commands/*.md` | User shortcuts: `/fix-issue`, `/review-changes`, `/add-tests`, `/add-mock`, `/add-config`, `/audit-deps`, `/add-component`, `/connect-endpoint`, `/review-ui` (list in `CLAUDE.md`) | Only when you type them |
 | `.claude/agents/*.md` | Subagents: `code-reviewer`, `security-auditor`, `ui-reviewer` (read-only) | When delegated to |
 | `.claude/hooks/validate-bash.sh` | `PreToolUse` guard for Bash commands | On every Bash tool call |
