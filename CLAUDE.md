@@ -158,6 +158,16 @@ fewer lines.
   changes, and targeted build or testing assistance when needed. Prefer the
   project's workflows; do not run overlapping reviews or checks by default.
   Minimal hooks are recommended because the project has its own guardrails.
+- **Caveman:** when installed, enabled and callable by the model, activate
+  it for routine development communication unless the developer opts out.
+  Respect the selected mode and requests to stop; do not reactivate it
+  after an opt-out. Keep progress updates, implementation reports, errors
+  and validation summaries concise without omitting technical details,
+  blockers or failed checks. Expand when requested or when architectural
+  and security decisions need context. Never compress source code,
+  comments, documentation, specifications, commit messages, PR descriptions,
+  or user-facing application content. If unavailable, communicate concisely
+  without claiming the skill was invoked.
 - **Context:** keep exploration scoped; prefer gopls when available, delegate
   independent work only when useful, and compact at logical milestones while
   retaining requirements, decisions, constraints and pending checks. Use a
