@@ -516,6 +516,30 @@ to use it: once installed, all of it is available under the `ecc:`
 namespace. Some pieces are useful for a Go + React project, and some
 overlap with this repository's rules and with the add-ons.
 
+### Recommended daily workflow
+
+Keep Ponytail in full mode for ordinary implementation (use
+`/ponytail full` when installed), ECC on demand with minimal hooks, and
+project guardrails active. The installer prints these recommendations
+without changing existing plugin preferences. Use lite for complex
+architecture and ultra for focused simplification if appropriate.
+
+| Task | Workflow |
+| --- | --- |
+| Small bug or feature | Existing code first, smallest coherent change, project validation |
+| Complex feature | Plan mode or ECC plan, project implementation skill, targeted review, validation |
+| Substantial diff | Project review, Ponytail simplicity review if available, ECC specialist only for a concrete gap |
+| Repository simplification | Explicit Ponytail audit, agree on scope, implement and validate |
+
+Do not use plugin commands when the plugin is disabled or unavailable.
+Keep required tests, security and architectural boundaries. Avoid repeated
+checks unless their inputs change, and do not count per-file hooks as full
+validation. Use `/context` to inspect usage, `/compact` at logical milestones
+and `/clear` between unrelated tasks after preserving needed decisions.
+Compare token usage, diff size, new dependencies, validation results and
+regressions across comparable tasks rather than optimizing line count alone.
+No global model or compaction thresholds are imposed.
+
 ### Calling ECC components
 
 | Component | How |
