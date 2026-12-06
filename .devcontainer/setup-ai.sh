@@ -302,11 +302,11 @@ log "AI tooling ready"
 info "Sign in once: run 'claude' in the terminal or open the Claude Code panel in VS Code."
 info "Credentials and settings persist in the claude_code volume (~/.claude)."
 if [ "$WANT_ECC" = true ]; then
-  info "ECC options (hooks, hook profile): /plugin configure $ECC_PLUGIN inside Claude Code."
+  info "ECC options: /plugin configure $ECC_PLUGIN inside Claude Code (minimal hook profile recommended; preserves your choice)."
 fi
 if [ -n "$ADDONS" ]; then
   info "Add-ons:$(for a in $ADDONS; do printf ' %s' "$a"; done)"
-  has_addon ponytail && info "  ponytail is active in every session: '/ponytail off' turns it off, /ponytail-help lists its commands."
+  has_addon ponytail && info "  ponytail: '/ponytail full' is recommended for daily work; '/ponytail off' disables the mode, /ponytail-help lists its commands."
   has_addon grill-me && info "  /grill-me starts an interview about your plan."
   has_addon caveman && info "  /caveman for terse replies; 'stop caveman' goes back to normal."
   has_addon find-skills && info "  Ask Claude to find a skill for a task (find-skills)."
