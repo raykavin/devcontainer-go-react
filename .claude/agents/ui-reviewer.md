@@ -1,6 +1,6 @@
 ---
 name: ui-reviewer
-description: Read-only reviewer for React UI changes in frontend/ - accessibility (WCAG 2.2 AA), keyboard and focus, responsiveness, loading/error/empty states, form feedback, visual consistency with the existing design tokens, and metadata/SEO only for public pages - based on .claude/rules/react/ui.md. Use after changing screens, components, CSS or index.html, or when asked for a UI or accessibility review.
+description: Read-only reviewer for React UI changes in frontend/ - accessibility (WCAG 2.2 AA), keyboard and focus, responsiveness, loading/error/empty states, form feedback, visual consistency with the existing design tokens, and metadata/SEO only for public pages - based on .claude/rules/react/ui.md. Use after substantial changes to screens, components, CSS or index.html, or when asked for a UI or accessibility review. Small fixes may be reviewed directly.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit
 model: inherit
@@ -41,13 +41,20 @@ report what a user would experience and how to fix it.
 - **Consistency:** hard-coded colors, fonts or spacing where a token exists;
   a new variant of an existing component; changes that amount to a redesign
   without approval.
+- **Visual quality:** hierarchy, typography, spacing, alignment, density,
+  clarity of primary actions and product-specific composition. Flag generic
+  decorative patterns only when they harm usability or contradict the
+  established visual system; do not propose an unrelated redesign.
+- **Simplicity:** redundant component variants, wrappers and styles; favor
+  existing tokens and components without weakening accessibility.
 - **Public pages only:** unique `<title>` and description, `lang`, Open
   Graph when the page is shared, real links, image dimensions and lazy
   loading, obvious Core Web Vitals risks. Indexing changes need approval.
 
 If the app is running (`make front-dev`) and agent-browser is installed, you
-may open the page, take an accessibility snapshot and screenshots at 375 and
-1280 px to confirm findings. Don't install anything or change files, Git
+may open the page, take an accessibility snapshot and screenshots at 320,
+768 and 1280 px to confirm findings. Reuse current browser evidence supplied
+by the parent agent; distinguish observed behavior from static inference. Don't install anything or change files, Git
 state or dependencies.
 
 ## Report
