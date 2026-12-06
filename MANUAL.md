@@ -371,6 +371,36 @@ affected; disable those plugins instead (section 9).
 The repository's `AGENTS.md`, `CLAUDE.md` and rules win when an add-on
 suggests something different.
 
+### Renew context with a handoff
+
+Based on [Aysllan Ferreira's handoff guide](https://cta.aysllan.com/plano).
+The native `/handoff` skill implements the guide's six-part handoff
+without requiring an external plugin or additional installation.
+
+1. When a session grows long, starts repeating mistakes, or needs to
+   pause for the day, invoke `/handoff` (or `/handoff foca no <problem>`).
+2. Claude checks actual files and Git state, writes `handoff.md` in
+   the project root, and shows failed attempts and the next step for
+   confirmation.
+3. After confirming, run `/clear` yourself or open a new session in
+   the same project.
+4. Run `/handoff ler` (English alias: `/handoff read`). Claude verifies
+   the files against the handoff, reports drift and asks whether to
+   proceed before implementing.
+
+The file records objective, current state (tested and untested), files
+involved, changes made, failed attempts (FAILED, DISCARDED, DO NOT REPEAT)
+and the first next step. Explicitly recording why attempts failed is
+essential; do not turn this into a generic conversation summary.
+
+The handoff is local and ignored by Git by default. It never replaces
+commits, project rules, tests or required approvals. Do not include
+secrets; inspect it before sharing. Earlier compacted history may be
+missing, and the skill must disclose that limitation. No fixed context
+threshold or automatic clearing is imposed. Use it for long sessions,
+not every minor edit; keep normal project validation and reviewer
+selection after resuming. Ponytail, Caveman and ECC remain optional.
+
 ### A typical feature workflow
 
 1. Describe the feature with `/implement-feature`. For large changes, ask
