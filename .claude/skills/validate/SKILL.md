@@ -19,6 +19,12 @@ Scope requested: $ARGUMENTS
 Run each step as a separate command so a failure is attributable. Continue
 after a failure only when the remaining steps still give useful signal.
 
+Reuse successful checks only when they cover the exact required command,
+scope and unchanged relevant inputs, and their results are available.
+Per-file hooks and plugin checks are not substitutes for the full required
+checks. Use ECC build or testing assistance only for targeted troubleshooting
+when available; never let it weaken the project's validation requirements.
+
 ## Backend (from `backend/`)
 
 1. `go build ./...`
