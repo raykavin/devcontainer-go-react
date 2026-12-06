@@ -69,6 +69,13 @@ planning agent. Preserve approval gates and project architecture.
 
 ## 5. Frontend (in `frontend/`)
 
+Before editing visible UI, select applicable optional skills using the
+UI/UX workflow in `CLAUDE.md`: new screens and approved redesigns may use
+`anti-ui-slop` and complementary `ui-design`; visual polish uses
+`ui-design`; supplied mockups use `image-to-ui`. Routine extensions and
+small fixes reuse the existing visual system without a separate design
+pass. Never install missing skills automatically.
+
 1. Types and API functions mirroring the DTOs/Swagger (`src/api/` or
    `src/features/<feature>/api.ts`), through the shared client
    (`.claude/docs/fullstack-integration.md`). `/connect-endpoint` does this
@@ -82,7 +89,12 @@ planning agent. Preserve approval gates and project architecture.
    (`.claude/rules/react/ui.md`); decide whether the screen is internal or
    public and apply only the matching guidance.
 5. Look at the result in the running app (`make back-run` + `make front-dev`;
-   agent-browser when installed) at mobile and desktop widths.
+   agent-browser when installed) at the widths required by the UI rules.
+   Verify affected loading, empty, error and interaction states. For
+   substantial visual changes, delegate to the read-only `ui-reviewer`;
+   pass existing browser evidence and the exact scope. Use optional
+   specialists only for concrete gaps. Resolve in-scope findings before
+   final validation.
 
 Don't refactor unrelated code; list improvement opportunities in the report.
 
@@ -105,8 +117,8 @@ Don't refactor unrelated code; list improvement opportunities in the report.
 - Update `README.md`/`MANUAL.md` and the agent instructions if the change
   alters what they describe.
 - Optionally ask `code-reviewer`, plus `security-auditor` for auth/secrets
-  changes and `ui-reviewer` for UI changes, to review the diff
-  (`/review-changes` does all three).
+  changes, to review the diff. Reuse the UI review above rather than
+  delegating it again (`/review-changes` is the user-invoked combined review).
 
 ## 8. Report
 
