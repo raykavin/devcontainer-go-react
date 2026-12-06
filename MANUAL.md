@@ -562,6 +562,22 @@ Selection is instruction-driven, not a guaranteed hook: an optional skill
 must be installed, enabled and callable. Otherwise follow the native UI
 rules and report missing runtime checks.
 
+### Communication efficiency with Caveman
+
+Caveman is an optional skill, not an always-on hook. Claude is instructed
+to select it automatically for routine development communication when
+installed, enabled and callable. You can also invoke `/caveman` manually
+and say "stop caveman" to return to normal communication; that preference
+must be respected. Keep progress updates, summaries and validation reports
+concise, but retain technical details, failures and blockers. Documentation,
+source code, commit messages, pull requests and application content retain
+their normal quality and style. Expand architectural or security explanations
+when needed. If the skill is unavailable, use concise communication directly.
+
+Ponytail targets implementation complexity; Caveman targets conversational
+output; ECC provides targeted development assistance. None is a substitute
+for project rules or validation.
+
 ### Calling ECC components
 
 | Component | How |
