@@ -540,6 +540,28 @@ Compare token usage, diff size, new dependencies, validation results and
 regressions across comparable tasks rather than optimizing line count alone.
 No global model or compaction thresholds are imposed.
 
+### Automatic UI/UX tool selection
+
+The project instructions guide Claude to choose optional tools from the
+task rather than requiring a separate slash command for each step.
+
+| Request | Workflow |
+| --- | --- |
+| Create a dashboard | anti-ui-slop, complementary ui-design when useful, implementation, browser inspection, ui-reviewer |
+| Improve spacing or typography | ui-design, focused implementation and visual verification |
+| Reproduce a supplied mockup | image-to-ui, implementation and browser comparison |
+| Review a screen | ui-reviewer, web-design-guidelines or ECC specialist only for additional coverage |
+| Add a button or fix icon alignment | Existing components and tokens, focused checks |
+| Find visual references | ui-radar only on explicit request |
+
+For substantial visual changes, review the running app and delegate the
+project's read-only reviewer before final validation. Do not repeat a
+review that already covers the same unchanged scope. Keep redesign and
+dependency approval gates, internal/public distinctions and privacy rules.
+Selection is instruction-driven, not a guaranteed hook: an optional skill
+must be installed, enabled and callable. Otherwise follow the native UI
+rules and report missing runtime checks.
+
 ### Calling ECC components
 
 | Component | How |
