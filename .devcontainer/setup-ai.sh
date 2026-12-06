@@ -308,7 +308,7 @@ if [ -n "$ADDONS" ]; then
   info "Add-ons:$(for a in $ADDONS; do printf ' %s' "$a"; done)"
   has_addon ponytail && info "  ponytail: '/ponytail full' is recommended for daily work; '/ponytail off' disables the mode, /ponytail-help lists its commands."
   has_addon grill-me && info "  /grill-me starts an interview about your plan."
-  has_addon caveman && info "  /caveman for terse replies; 'stop caveman' goes back to normal."
+  has_addon caveman && info "  /caveman for concise development communication; 'stop caveman' disables it. Project instructions recommend automatic selection when callable."
   has_addon find-skills && info "  Ask Claude to find a skill for a task (find-skills)."
   has_addon agent-browser && info "  agent-browser drives a headless Chrome; Claude uses it to check the running UI."
   has_addon web-design-guidelines && info "  /web-design-guidelines <files> reviews UI code against the Web Interface Guidelines."
