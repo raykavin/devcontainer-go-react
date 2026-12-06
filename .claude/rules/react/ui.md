@@ -57,6 +57,19 @@ distinction and when to use the design/SEO add-ons:
 - Extending or fixing a screen keeps the current visual system. A visual
   redesign, a new identity, new fonts or a CSS framework need approval.
 
+## Design and review workflow
+
+- Follow the UI/UX workflow in `CLAUDE.md` for selecting optional tools.
+  New screens and approved redesigns need a clear product-specific design
+  direction; avoid generic decorative layouts and unnecessary components.
+- Preserve existing tokens, component variants, visual identity and
+  interaction patterns. Use Ponytail principles when enabled without
+  sacrificing accessible states or responsive behavior.
+- For substantial UI changes, verify the affected states at the required
+  widths and delegate a read-only UI review. For small fixes, inspect the
+  affected behavior directly. Reuse existing browser evidence.
+- Report unavailable runtime checks; static review is not visual validation.
+
 ## Public pages and SEO (only when applicable)
 
 - `index.html` keeps `lang`, `charset`, `viewport` and a meaningful
