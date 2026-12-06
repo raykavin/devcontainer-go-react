@@ -21,8 +21,13 @@ Changed UI files (`git status --short frontend`):
 2. **Delegate** to the `ui-reviewer` subagent with the exact scope and
    whether the screens are internal or public (ask the user if you can't
    tell from the code).
-3. If the `web-design-guidelines` skill is installed, you may add its
-   findings for the same files; merge duplicates.
-4. Return one report grouped as **Blocking**, **Should fix** and **Nit**,
+3. Reuse current browser evidence or inspect the running app with
+   agent-browser when available, without changing application data.
+   Check relevant states and widths from the UI rules. Report if only
+   static review was possible.
+4. Add `web-design-guidelines` or an ECC accessibility specialist only
+   for a concrete gap in the project review. Keep all reviews read-only,
+   avoid external design searches and merge duplicate findings.
+5. Return one report grouped as **Blocking**, **Should fix** and **Nit**,
    with `path:line`, the problem, who is affected and the concrete fix.
-5. Do not modify files. End by asking which findings to fix.
+6. Do not modify files. End by asking which findings to fix.
