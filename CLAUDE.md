@@ -110,6 +110,35 @@ repository.
 - **agent-browser**: use it to look at the running app (`make front-dev`)
   when a change affects what users see; prefer it over guessing from code.
 
+## UI/UX workflow
+
+Select available design skills automatically when their invocation supports
+it; do not require the user to name each tool. Apply the project UI rules
+first. Scale the workflow to the visual scope and avoid overlapping skills.
+
+| Task | Preferred tool |
+| --- | --- |
+| New screen or approved substantial redesign | `anti-ui-slop` for product-specific design direction; `ui-design` for layout and visual refinement when complementary |
+| Typography, spacing, hierarchy or visual polish | `ui-design` |
+| Supplied screenshot or mockup | `image-to-ui` |
+| Substantial UI change or explicit UI review | Project `ui-reviewer` subagent |
+| Targeted standards or accessibility review | `web-design-guidelines` or an ECC accessibility specialist if additional coverage is needed |
+| Visible change | `agent-browser` for runtime inspection |
+| External visual references | `ui-radar` only on explicit request |
+
+For ordinary component additions and small fixes, reuse existing components
+and tokens; no separate design workflow is required. For new screens or
+substantial redesigns, establish the design direction before editing,
+implement with Ponytail simplicity principles, inspect the running app,
+delegate a read-only UI review, resolve in-scope findings and validate.
+Reuse browser evidence and consolidate findings rather than repeating reviews.
+
+Optional tools are not prerequisites: if missing, disabled or user-invoked
+only, apply the project rules directly and report any missing verification.
+Do not install tools, bypass approval gates, fetch external design references
+without permission, or send private project details to external catalogs.
+Never claim a skill or browser check ran when it did not.
+
 ## Development efficiency
 
 Prefer the smallest correct, readable and maintainable change. Search for
