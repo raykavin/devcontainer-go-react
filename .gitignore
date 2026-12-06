@@ -37,6 +37,7 @@ out/
 # --- AI agents (personal files; versioned templates use *.example.*) ---
 CLAUDE.local.md
 .claude/settings.local.json
+/handoff.md
 
 # --- Logs / temp ---
 *.log
