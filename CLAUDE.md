@@ -109,3 +109,36 @@ repository.
   content strategy changes need approval.
 - **agent-browser**: use it to look at the running app (`make front-dev`)
   when a change affects what users see; prefer it over guessing from code.
+
+## Development efficiency
+
+Prefer the smallest correct, readable and maintainable change. Search for
+existing implementations, standard library features, gobox utilities and
+frontend components before adding code. Avoid speculative abstractions,
+unnecessary dependencies and unrelated refactoring. Never trade correctness,
+security, accessibility, architectural boundaries or meaningful tests for
+fewer lines.
+
+- **Ponytail:** when enabled, use its simplicity guidance throughout
+  implementation. Full mode is recommended for daily work; lite for complex
+  architectural work and ultra for focused simplification. Respect the
+  developer's selected mode. Use its read-only review for substantial changes
+  and repository-wide audit only when requested.
+- **ECC:** when enabled, use relevant specialists on demand: planning for
+  complex or cross-module work, Go/React/TypeScript review for non-trivial
+  changes, and targeted build or testing assistance when needed. Prefer the
+  project's workflows; do not run overlapping reviews or checks by default.
+  Minimal hooks are recommended because the project has its own guardrails.
+- **Context:** keep exploration scoped; prefer gopls when available, delegate
+  independent work only when useful, and compact at logical milestones while
+  retaining requirements, decisions, constraints and pending checks. Use a
+  fresh session for unrelated tasks. Do not pin a cheaper model for all agents.
+- **Fallback:** if a plugin or its relevant capability is unavailable, follow
+  the same project-native workflow without it. Do not install or enable
+  plugins automatically, override user settings, or claim a review ran when
+  it did not.
+
+Scale effort to risk: small changes need focused implementation and validation;
+complex changes need contract analysis, proportional planning and targeted
+review. Project instructions and approval gates take precedence over generic
+plugin advice. See MANUAL.md, section 9, for configuration and examples.
