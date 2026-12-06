@@ -32,6 +32,10 @@ Issue: $ARGUMENTS
    use-case or API defect). If the fix changes the API contract, update both
    sides and ask first when it breaks compatibility. Report unrelated
    problems instead of fixing them.
+   Reuse existing helpers and standard library features before writing new
+   code. Apply Ponytail guidance when enabled, without removing required
+   validation or regression tests. Use ECC build/testing assistance only
+   if it helps diagnose a non-trivial failure; avoid unrelated cleanup.
 5. **Validate.** Run the new test or repeat the reproduction steps, then
    `/validate` for the side(s) touched.
 6. **Report:** root cause, the fix (`path:line`), the regression test or
