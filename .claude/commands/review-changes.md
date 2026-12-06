@@ -28,9 +28,11 @@ Working tree (`git status --short`):
    `backend/internal/config/`, `backend/internal/userctx/`,
    `backend/configs/`, `frontend/src/api/`, an `auth` folder,
    `frontend/index.html` or an env file, or when the change touches logging
-   of user data, webhooks, `dangerouslySetInnerHTML` or third-party scripts.
-4. **UI review.** Also delegate to `ui-reviewer` when any `.tsx`, `.css`,
-   `frontend/index.html` or `frontend/public/` file changed.
+   of user data, webhooks, `dangerouslySetInnerHTML`, third-party scripts,
+   resource authorization, untrusted inputs, queries, external integrations
+   or security-relevant dependencies.
+4. **UI review.** Delegate to `ui-reviewer` for substantial visual changes
+   or explicit UI review requests; inspect trivial visual fixes directly.
 5. **Efficiency review.** For substantial changes, check for unnecessary
    abstractions, duplication, dependencies and scope creep. Use Ponytail's
    review if enabled and available in read-only mode; otherwise review
@@ -38,7 +40,8 @@ Working tree (`git status --short`):
    expertise fills a concrete gap in the project review. Pass the exact
    scope, require read-only behavior and skip overlapping reviews.
 6. Run independent delegated reviews in parallel when useful. **Consolidate** into a single
-   report grouped as **Blocking**, **Should fix** and **Nit**, removing
-   duplicates between reviews. Keep `path:line` references and the concrete
-   fix for each finding.
-7. Do not modify files. End by asking which findings to fix.
+   report grouped as **Critical**, **Blocking**, **Should fix** and **Nit**, removing
+   duplicates between reviews. Keep `path:line`, evidence, impact and the concrete fix for each finding.
+   Preserve security severity separately; report unverified concerns and limits.
+7. Do not modify files. Reuse evidence only for unchanged relevant inputs;
+   do not launch recursive reviews. End by asking which findings to fix.
