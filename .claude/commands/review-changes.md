@@ -31,8 +31,14 @@ Working tree (`git status --short`):
    of user data, webhooks, `dangerouslySetInnerHTML` or third-party scripts.
 4. **UI review.** Also delegate to `ui-reviewer` when any `.tsx`, `.css`,
    `frontend/index.html` or `frontend/public/` file changed.
-5. Run the delegated reviews in parallel. **Consolidate** into a single
+5. **Efficiency review.** For substantial changes, check for unnecessary
+   abstractions, duplication, dependencies and scope creep. Use Ponytail's
+   review if enabled and available in read-only mode; otherwise review
+   directly. Add an ECC Go, React or TypeScript specialist only when its
+   expertise fills a concrete gap in the project review. Pass the exact
+   scope, require read-only behavior and skip overlapping reviews.
+6. Run independent delegated reviews in parallel when useful. **Consolidate** into a single
    report grouped as **Blocking**, **Should fix** and **Nit**, removing
    duplicates between reviews. Keep `path:line` references and the concrete
    fix for each finding.
-6. Do not modify files. End by asking which findings to fix.
+7. Do not modify files. End by asking which findings to fix.
