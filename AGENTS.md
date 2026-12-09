@@ -162,6 +162,7 @@ manager whose lockfile exists in `frontend/`.
 | Frontend tests | No test runner yet; `make front-test` says so and exits 0 |
 | Both sides | `make dev` (API + Vite), `make lint`, `make test` |
 | Production images / push | `make back-build` · `make back-deploy` · `make front-build-image` (need Docker, i.e. run on the host) |
+| Start an AI session | `make ai` |
 | Repair AI tooling | `make ai-setup` |
 
 ## Conventions
