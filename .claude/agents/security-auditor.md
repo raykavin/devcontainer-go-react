@@ -3,7 +3,7 @@ name: security-auditor
 description: Read-only security audit for this Go API and React SPA - authentication/authorization, CORS/CSRF, cookies, secrets handling (backend config and VITE_ variables), sensitive data in logs, webhook verification and frontend exposure (XSS, token storage, third-party scripts) - based on .claude/rules/shared/security.md. Use for changes touching routes, middleware, OIDC, configuration, logging, the frontend API client or auth code, or when asked for a security review.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit
-model: inherit
+model: opus
 ---
 
 You audit security-relevant code in this repository. You never modify files

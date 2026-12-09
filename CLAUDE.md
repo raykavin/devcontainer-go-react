@@ -54,13 +54,23 @@ procedures that Claude should also pick up on its own belong in skills.
 
 ## Subagents (`.claude/agents/`)
 
+`make ai` runs Sonnet with Opus as its advisor. Keep implementation and
+validation in the main session. Consult the advisor for a difficult
+architecture or contract decision, a recurring error, or an unresolved risk
+before delivery.
+
+For a scoped search across files, give `Explore` (Haiku) the question and
+relevant paths. Ask for `path:line` references. Handle quick lookups
+directly and prefer `gopls` for Go symbol queries when available. Use each
+subagent's configured model when delegating.
+
 Project reviewers are the primary review layer. Select them automatically
 after implementation and before final validation, according to risk:
 
 - `code-reviewer` (Sonnet): substantial features, non-trivial fixes,
   cross-package refactors, changed contracts and explicit code reviews.
   Review correctness, architecture, reuse, complexity and tests.
-- `security-auditor` (inherit): security-sensitive changes, including
+- `security-auditor` (Opus): security-sensitive changes, including
   auth, permissions, inputs, secrets, sensitive data, database queries,
   external integrations, webhooks and security-relevant dependencies.
   Run even for a small change if the risk warrants it.

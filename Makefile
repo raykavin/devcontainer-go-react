@@ -21,6 +21,7 @@ help:
 	@echo "  dev                Run backend and frontend together"
 	@echo "  test               Run all tests (backend + frontend)"
 	@echo "  lint               Run all linters (backend + frontend)"
+	@echo "  ai                 Start Claude Code with Sonnet and an Opus advisor"
 	@echo "  ai-setup           Install/repair optional AI tooling (inside the dev container)"
 
 .PHONY: back-run
@@ -92,6 +93,10 @@ test: back-test front-test
 
 .PHONY: lint
 lint: back-lint front-lint
+
+.PHONY: ai
+ai:
+	@claude --model sonnet --advisor opus
 
 .PHONY: ai-setup
 ai-setup:
