@@ -138,6 +138,7 @@ make front-build-image  # Production frontend image
 make dev                # Backend and frontend together
 make test               # back-test + front-test
 make lint               # back-lint + front-lint
+make ai                 # Open Claude Code with Sonnet and an Opus advisor
 make ai-setup           # Install or repair the optional AI tooling (inside the container)
 ```
 
@@ -174,7 +175,7 @@ postgres_data  →  Postgres data of the dev database service
 | `.claude/docs/*.md` | References: gobox catalog, API and persistence patterns, backend ↔ frontend integration, React patterns, UI guidelines (internal vs public) | Only when a rule or skill points to them |
 | `.claude/skills/*/SKILL.md` | Procedures: `/implement-feature`, `/validate`, `/handoff`, `/bootstrap-project`, `/deploy` | Description always (except the user-only `/bootstrap-project` and `/deploy`); body when invoked |
 | `.claude/commands/*.md` | User shortcuts: `/fix-issue`, `/review-changes`, `/add-tests`, `/add-mock`, `/add-config`, `/audit-deps`, `/add-component`, `/connect-endpoint`, `/review-ui` (list in `CLAUDE.md`) | Only when you type them |
-| `.claude/agents/*.md` | Subagents: `code-reviewer`, `security-auditor`, `ui-reviewer` (read-only) | When delegated to |
+| `.claude/agents/*.md` | `Explore` for file searches, `code-reviewer`, `security-auditor` and `ui-reviewer` for read-only reviews | When delegated to |
 | `.claude/hooks/validate-bash.sh` | `PreToolUse` guard for Bash commands | On every Bash tool call |
 | `.claude/hooks/check-edited-file.sh` | `PostToolUse` check of the file just written: ESLint (errors only) for `frontend/**/*.ts(x)`, `gofmt -l` for `backend/**/*.go`. Never modifies files; no type check, build or tests | After each Edit/Write |
 | `.claude/settings.json` | Shared permissions, hook registration, MCP approval | Every session |
