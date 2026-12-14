@@ -4,6 +4,8 @@ VERSION      ?= 1.0.0
 
 .PHONY: help
 help:
+	@echo "  ruflo-setup        Install or verify the selected Ruflo profile"
+	@echo "  ruflo-status       Check the profile and native storage"
 	@echo "Available targets:"
 	@echo "  back-run           Run the Go API (go run ./cmd/api in backend/)"
 	@echo "  back-test          Run backend tests"
@@ -101,3 +103,10 @@ ai:
 .PHONY: ai-setup
 ai-setup:
 	@sh .devcontainer/setup-ai.sh
+
+.PHONY: ruflo-setup ruflo-status
+ruflo-setup:
+	@sh .devcontainer/ruflo.sh setup
+
+ruflo-status:
+	@sh .devcontainer/ruflo.sh status

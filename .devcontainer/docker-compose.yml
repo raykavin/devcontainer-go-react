@@ -42,6 +42,7 @@ services:
       # Frontend caches
       - node_modules:/workspaces/frontend/node_modules:rw
       - pnpm_store:/home/vscode/.local/share/pnpm/store:rw
+      - ruflo_data:/home/vscode/.ruflo-project:rw
       # Claude Code state
       - claude_code:/home/vscode/.claude:rw
 
@@ -51,6 +52,7 @@ networks:
     driver: bridge
 
 volumes:
+  ruflo_data: null
   go_pkg: null
   go_bin: null
   node_modules: null
