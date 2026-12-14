@@ -59,6 +59,10 @@ sh "$WORKSPACE/.devcontainer/setup-ai.sh" \
 log "Setting up backend (Go)"
 cd "$BACKEND_DIR"
 
+# Independent of Claude and application packages. Failure stays non-blocking.
+sh "$WORKSPACE/.devcontainer/ruflo.sh" setup \
+  || info "Optional Ruflo setup failed. Retry with make ruflo-setup."
+
 # /go/bin and /go/pkg are named volumes and are owned by root on first creation
 log "Adjusting Go directory permissions"
 sudo chmod -R 777 /go/bin /go/pkg
