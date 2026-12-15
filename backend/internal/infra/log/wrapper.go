@@ -5,13 +5,13 @@ import (
 	"time"
 
 	"my-app/internal/port"
+
 	"github.com/raykavin/gobox/logger"
-	glog "github.com/raykavin/gobox/logger"
 )
 
 // Wrapper adapts ZerologExtension to the logger interfaces
 type Wrapper struct {
-	*glog.Zerolog
+	*logger.Zerolog
 }
 
 // Ensure Wrapper implements required interfaces
@@ -98,7 +98,7 @@ func (s *Wrapper) WithError(err error) port.Logger {
 	newLogger := s.With().Err(err).Logger()
 
 	return &Wrapper{
-		Zerolog: &glog.Zerolog{
+		Zerolog: &logger.Zerolog{
 			Logger: &newLogger,
 		},
 	}
@@ -109,7 +109,7 @@ func (s *Wrapper) WithField(key string, value any) port.Logger {
 	newLogger := s.With().Interface(key, value).Logger()
 
 	return &Wrapper{
-		Zerolog: &glog.Zerolog{
+		Zerolog: &logger.Zerolog{
 			Logger: &newLogger,
 		},
 	}
@@ -120,7 +120,7 @@ func (s *Wrapper) WithFields(fields map[string]any) port.Logger {
 	newLogger := s.With().Fields(fields).Logger()
 
 	return &Wrapper{
-		Zerolog: &glog.Zerolog{
+		Zerolog: &logger.Zerolog{
 			Logger: &newLogger,
 		},
 	}
