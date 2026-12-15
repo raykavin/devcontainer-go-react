@@ -1,0 +1,3 @@
+# Run Vite, TypeScript and ESLint with Bun even when Node is on PATH.
+[run]
+bun = true

@@ -35,9 +35,10 @@ paths:
   `HEALTHCHECK` through `scripts/sh/healthcheck.sh`, whose port must match
   `application.health_server_listen_port`. Configs are mounted at runtime
   (`${APP_HOME}/config.yml`), never copied into the image.
-- **Frontend** (`frontend/Dockerfile`, context `frontend/`): Node build
-  stage with `pnpm install --frozen-lockfile` (needs a committed
-  `pnpm-lock.yaml`), then `nginx:alpine` serving `dist/`.
+- **Frontend** (`frontend/Dockerfile`, context `frontend/`): the `PKG_MANAGER`
+  build argument selects pnpm or Bun with `install --frozen-lockfile`,
+  or npm with `npm ci`. Commit the matching lockfile. Only `dist/` goes
+  into the `nginx:alpine` runtime.
   `VITE_API_BASE_URL` is a build argument and ends up in the public bundle.
 - Each image copies only from its own folder. The root `.dockerignore` does
   not apply to these contexts; a context-specific ignore file belongs in
@@ -60,6 +61,8 @@ paths:
   are versioned; `.env.local` holds personal values and is gitignored.
   `containerEnv` overrides `env_file`, so personal values never go in
   `containerEnv`.
+- `init.sh` writes `PKG_MANAGER` to Compose build args. The development
+  image exports it to the workspace and Make reads Compose on the host.
 - Named volumes persist across rebuilds and are never deleted by agents:
   `/go/bin`, `/go/pkg`, `frontend/node_modules`, the pnpm store
   (`~/.local/share/pnpm/store`), `~/.claude`, and `postgres_data`.

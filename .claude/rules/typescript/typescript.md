@@ -5,6 +5,8 @@ paths:
   - "frontend/package.json"
   - "frontend/pnpm-lock.yaml"
   - "frontend/package-lock.json"
+  - "frontend/bun.lock"
+  - "frontend/bunfig.toml"
   - "frontend/tsconfig*.json"
   - "frontend/eslint.config.js"
   - "frontend/vite.config.ts"
@@ -12,7 +14,7 @@ paths:
 
 # TypeScript and frontend tooling rules
 
-Paths below are relative to `frontend/`; run Node commands there (or the
+Paths below are relative to `frontend/`; run frontend commands there (or the
 `make front-*` targets from the root).
 
 ## Types
@@ -58,10 +60,11 @@ Paths below are relative to `frontend/`; run Node commands there (or the
   React or an existing dependency already covers it. A new runtime
   dependency, or a high-impact dev dependency (test runner, CSS framework,
   build plugin), needs approval; say what it adds to the bundle.
-- Add with `pnpm add <pkg>` / `pnpm add -D <pkg>` (or the npm equivalent);
-  don't upgrade unrelated packages in the same change.
+- Use `pnpm add`, `npm install` or `bun add` with `-D` for dev dependencies.
+  Keep unrelated versions unchanged. Keep `bun = true` under
+  `[run]` in `bunfig.toml` so Bun runs tools even when Node is on PATH.
 - `node_modules` is a persistent volume: never delete it; reinstall with
-  `pnpm install` if it is broken.
+  `"$PKG_MANAGER" install` if it is broken.
 
 ## Checks
 

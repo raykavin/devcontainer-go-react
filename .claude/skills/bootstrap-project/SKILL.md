@@ -22,7 +22,7 @@ real product, without inventing decisions.
 ## Notes
 
 - `init.sh` (host) already configured the dev container: project name, Go
-  and Node versions, package manager, Git, timezone and AI tooling. Don't
+  version, frontend runtime and manager, Git, timezone and AI tooling. Don't
   redo that here.
 - The Go module path in `backend/go.mod` is still `my-app`; renaming it
   touches every internal import (`go mod edit -module <path>` + rewrite

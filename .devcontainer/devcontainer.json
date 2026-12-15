@@ -11,8 +11,6 @@
     // docker-compose.yml (env_file). Do not declare them here: containerEnv
     // overrides env_file.
     "containerEnv": {
-        // Package manager for frontend/ (managed by init.sh): "pnpm" or "npm"
-        "PKG_MANAGER": "pnpm",
         // Keeps ~/.claude.json (onboarding, trusted folders, MCP approvals)
         // inside the persistent claude_code volume mounted at ~/.claude
         "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",

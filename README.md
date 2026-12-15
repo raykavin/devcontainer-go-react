@@ -22,7 +22,7 @@ Start with [installation](#how-to-use), then follow the [daily workflow](#daily-
 
 **Optional AI tools** — the initial prompt selects Claude Code and several add-ons by default. For a lean setup answer `n` to Claude and ECC and select `off` for Ruflo. For Claude alone answer `y`, `n`, `none`, `off`. No model subscription is required to build the app. On an existing container, rebuild after flag changes. Use `make ai-setup` to retry the current Claude selections.
 
-**Web stack** — Node with npm or pnpm resolves `frontend/package.json`. React and React DOM render the UI. Vite and its React plugin serve and bundle it. TypeScript with Node and React declarations checks contracts. ESLint uses its JS, TypeScript, hooks and refresh integrations plus globals for browser rules. Compose also starts PostgreSQL 18 for local integration. Use `postgres:5432` from the workspace and `localhost:5432` from the host. The Compose defaults for database, user and password are all `postgres`, for development only. The API must be configured separately to use it.
+**Web stack** — Choose Node.js with pnpm or npm, or use Bun to install and run the frontend. React and React DOM render the UI. Vite and its React plugin serve and bundle it. TypeScript with Node and React declarations checks contracts. ESLint uses its JS, TypeScript, hooks and refresh integrations plus globals for browser rules. Compose also starts PostgreSQL 18 for local integration. Use `postgres:5432` from the workspace and `localhost:5432` from the host. The Compose defaults for database, user and password are all `postgres`, for development only. The API must be configured separately to use it.
 
 **Editor extensions** — optional for terminal users. The VS Code extension list in `.devcontainer/devcontainer.json` includes Code Spell Checker and Brazilian Portuguese vocabulary for prose, YAML and fish support for configuration, Error Lens for inline diagnostics and Git Graph for history. Go, Go Struct Tag, Postfix Go, Go Tools and Tooltitude add navigation, tag editing, snippets and refactoring. ESLint, Prettier and ES7 React snippets support UI editing. Remove unwanted entries from the extension list and rebuild.
 
@@ -78,6 +78,7 @@ Runs on the host and needs only POSIX `sh`. Each question shows a default (press
 ```
 Project name [my-app]:
 Go version (1.27/1.26) [1.27]:
+Frontend runtime (node/bun) [node]:
 Node.js version (24/22/20) [24]:
 Package manager (pnpm/npm) [pnpm]:
 Timezone [America/Belem]:
@@ -88,14 +89,24 @@ Add-ons (names or groups separated by spaces, 'all' or 'none') [ponytail grill-m
 Ruflo profile (off/minimal/balanced/advanced) [off]:
 ```
 
+Choose `node` to select a Node.js version and either pnpm or npm. Choose `bun` to skip both questions. Bun runs the frontend tools through [bunfig.toml](frontend/bunfig.toml). The dev container keeps Node.js 24 for optional tooling such as Ruflo and Claude Code add-ons.
+
+| Runtime | `PKG_MANAGER` | Commit after the first install | Production install |
+| --- | --- | --- | --- |
+| Node.js | `pnpm` (default) | `frontend/pnpm-lock.yaml` | `pnpm install --frozen-lockfile` |
+| Node.js | `npm` | `frontend/package-lock.json` | `npm ci` |
+| Bun | `bun` | `frontend/bun.lock` | `bun install --frozen-lockfile` |
+
+The choice applies to the project. Keep one lockfile. If the lockfile belongs to a different manager, setup stops before installing frontend dependencies. See [changing the runtime](MANUAL.md#changing-the-frontend-runtime) for existing projects.
+
 Where the answers go:
 
 | File | Content | Versioned |
 | --- | --- | --- |
 | `.devcontainer/.env.local` | Project name, timezone, Git identity/remote/branch, `VITE_API_BASE_URL`, tokens. Created from `.env.example` | No |
 | `.devcontainer/ruflo.profile` | Project profile for the optional CLI | Yes |
-| `.devcontainer/devcontainer.json` | Container name, `PKG_MANAGER`, AI tooling flags (`AI_INSTALL_CLAUDE`, `AI_INSTALL_ECC`, `AI_ADDONS`), Claude Code extension | Yes |
-| `.devcontainer/docker-compose.yml` | Workspace container name, Go and Node.js versions, timezone build args | Yes |
+| `.devcontainer/devcontainer.json` | Container name, AI tooling flags (`AI_INSTALL_CLAUDE`, `AI_INSTALL_ECC`, `AI_ADDONS`), Claude Code extension | Yes |
+| `.devcontainer/docker-compose.yml` | Workspace container name, Go and Node.js versions, `PKG_MANAGER` and timezone build args | Yes |
 | `CLAUDE.local.md` | Copied from `CLAUDE.local.example.md` when you enable Claude Code or ECC (only if missing) | No |
 
 At the end it offers to delete itself and open VS Code directly inside the dev container (`code --folder-uri vscode-remote://dev-container+...`), so the build starts without the "Reopen in Container" click. Answer `n` to keep the script. It is idempotent and can be re-run at any time; then run "Dev Containers: Rebuild Container".
@@ -116,7 +127,7 @@ The container does not start without `.devcontainer/.env.local`.
 2. Sets up the private Go proxy if `GO_PRIVATE_PROXY_HOST` / `GO_PRIVATE_PROXY_PORT` / `GIT_CONFIG_TOKEN` are set
 3. Fixes the ownership of the named volumes and installs the AI tooling you selected (`setup-ai.sh`, see [AI tooling](#ai-tooling))
 4. Runs `go mod init $PROJECT_NAME` in `backend/` (if `go.mod` is absent), `go mod tidy` and installs Go tools (`gopls`, `goimports`, `dlv`, `staticcheck`, `golangci-lint`) with `GOTOOLCHAIN=auto`, so a tool that needs a newer Go downloads that toolchain into `/go/pkg` only to build itself
-5. Enables pnpm through corepack (when selected), installs the frontend dependencies and runs the frontend lint
+5. Runs `.devcontainer/setup-frontend.sh` to check the lockfile, enable pnpm through Corepack when selected, install frontend dependencies and run ESLint
 6. Links the fish configuration and sets fish as the default shell
 
 ### 4. Steps that remain manual
@@ -124,27 +135,29 @@ The container does not start without `.devcontainer/.env.local`.
 - **Tokens.** Fill `GIT_CONFIG_TOKEN` (private Go proxy) and the MCP credentials in `.devcontainer/.env.local`, then rebuild. Never put them in versioned files.
 - **Claude Code sign-in.** Run `claude` in the container terminal or open the Claude Code panel, and follow the login. Login is never automated; credentials persist in the `claude_code` volume.
 - **Application config.** `cp backend/configs/api.example.yml backend/configs/api.yml` and fill in real values.
-- **Lockfile.** Commit `frontend/pnpm-lock.yaml` after the first install; the production frontend image needs it.
+- **Lockfile.** Commit the [selected lockfile](#2-configure) after the first install so teammates and production builds use the same dependencies.
 - **Turning the template into a project.** Module rename, `cmd/api` wiring, frontend shell and API client, lint/CI setup: follow `.claude/skills/bootstrap-project/checklist.md`, or run `/bootstrap-project` in Claude Code.
 
 ### Reuse in an existing project
 
-Copy `.devcontainer/`, `Makefile`, `AGENTS.md`, `CLAUDE.md`, `.claude/` and `.mcp.example.json` into any project that follows the `backend/` + `frontend/` layout, then adapt `AGENTS.md` (structure, commands, template status) and the `paths:` of the rules to that project. The post-create script skips every step whose result already exists (`.git`, `go.mod`, installed AI tooling). Details: [MANUAL.md, "Adapt the template to a new project"](MANUAL.md#11-adapt-the-template-to-a-new-project).
+Copy `.devcontainer/`, `frontend/bunfig.toml` for Bun, `Makefile`, `AGENTS.md`, `CLAUDE.md`, `.claude/` and `.mcp.example.json` into any project that follows the `backend/` + `frontend/` layout, then adapt `AGENTS.md` (structure, commands, template status) and the `paths:` of the rules to that project. The post-create script skips every step whose result already exists (`.git`, `go.mod`, installed AI tooling). Details: [MANUAL.md, "Adapt the template to a new project"](MANUAL.md#11-adapt-the-template-to-a-new-project).
 
 ## Development vs Production
 
 |               | Development                                                               | Production                                          |
 | ------------- | ------------------------------------------------------------------------- | --------------------------------------------------- |
 | Backend image | `mcr.microsoft.com/devcontainers/go` (prebuilt, MCR)                      | `backend/Dockerfile` (multi-stage Alpine, non-root) |
-| Frontend      | Vite dev server on :8080                                                  | `frontend/Dockerfile` (Node build, nginx runtime)   |
-| Node.js       | Copied from the official `node` image on Docker Hub (multi-stage, no nvm) | Official `node` image (build stage only)            |
+| Frontend      | Vite on :8080 using Node.js or Bun | `frontend/Dockerfile` builds with the selected manager and serves `dist/` with nginx |
+| JavaScript tools | Node.js for tooling, with Bun added only when selected | The build stage uses the official `node` or `oven/bun` image |
 
 The production Dockerfiles live directly in `backend/` and `frontend/`, so each build's context matches the folder it's building:
 
 ```sh
 docker build -f backend/Dockerfile  -t myapp-api:1.0.0 backend/
-docker build -f frontend/Dockerfile --build-arg VITE_API_BASE_URL=https://api.example.com -t myapp-web:1.0.0 frontend/
-# or: make back-build / make front-build-image   (run on the host; Docker is not available inside the dev container)
+# On the host, Make reads PKG_MANAGER from Compose.
+make front-build-image PROJECT_NAME=myapp VERSION=1.0.0
+# For a custom API origin, pass the project's manager explicitly (pnpm, npm or bun).
+docker build -f frontend/Dockerfile --build-arg PKG_MANAGER=bun --build-arg VITE_API_BASE_URL=https://api.example.com -t myapp-web:1.0.0 frontend/
 ```
 
 ## Makefile Targets
@@ -191,11 +204,13 @@ postgres_data  →  Postgres data of the dev database service
 
 ## Daily workflow
 
-1. Set `PROJECT_NAME`, `TZ`, `GIT_CONFIG_DEV_USERNAME`, `GIT_CONFIG_DEV_EMAIL`, `GIT_REPO_ADDRESS` and `GIT_INIT_DEFAULT_BRANCH` in `.devcontainer/.env.local`. Private modules behind the optional proxy also require `GO_PRIVATE_PROXY_HOST`, `GO_PRIVATE_PROXY_PORT` and `GIT_CONFIG_TOKEN`. Keep real settings out of Git. For React, choose `PKG_MANAGER` in containerEnv. Set `VITE_API_BASE_URL` to the public API origin or leave it empty for relative URLs. Never expose tokens through Vite.
+1. Set `PROJECT_NAME`, `TZ`, `GIT_CONFIG_DEV_USERNAME`, `GIT_CONFIG_DEV_EMAIL`, `GIT_REPO_ADDRESS` and `GIT_INIT_DEFAULT_BRANCH` in `.devcontainer/.env.local`. Private modules behind the optional proxy also require `GO_PRIVATE_PROXY_HOST`, `GO_PRIVATE_PROXY_PORT` and `GIT_CONFIG_TOKEN`. Keep real settings out of Git. For React, choose the runtime in `./init.sh` and rebuild the container. Set `VITE_API_BASE_URL` to the public API origin or leave it empty for relative URLs. Never expose tokens through Vite.
 2. Read `AGENTS.md` and the rules for the affected paths. Use `/bootstrap-project` once for a new application. For example, ask `/implement-feature Add a paginated customer list with tests`. Agree on behavior and boundary types first.
 3. Wire the placeholder Go entry point before running `make dev` for both services. Exercise the API and browser loading, empty and error states. Run `make back-test`, `make back-lint`, `make front-lint`, `make front-typecheck` and `make front-build`. The starter has no frontend test script.
 4. Use `/validate` to gather evidence and `/review-changes` for a scoped report. The read-only `code-reviewer` checks contracts, maintainability and tests. Include `security-auditor` for sensitive data, permissions, queries or integrations. Use `ui-reviewer` for accessibility, interaction states and visual changes. The primary agent resolves findings and repeats affected checks. Use ECC or Ponytail only for a specific gap. Keep `/deploy` for an explicitly approved release.
 5. Before clearing a long session, invoke `/handoff`, inspect `handoff.md`, then use `/clear` and `/handoff ler`. Recheck files and Git history before acting on saved context.
+
+Run `sh .devcontainer/test-frontend.sh` from the template root to check the prompts, saved settings, Make commands and lockfile conflicts offline.
 
 ### Troubleshooting the workspace
 
@@ -330,7 +345,7 @@ Startup context stays small: only `CLAUDE.md`, `AGENTS.md` and your `CLAUDE.loca
 | Add-ons | Each selected add-on is installed with its project's official method (table below). |
 | Both = no | The extension line is commented out, no add-on is offered and `setup-ai.sh` exits without installing anything. |
 
-**Node.js.** The dev container image already ships the Node.js version chosen in `init.sh`; `setup-ai.sh` never replaces it. ECC and ponytail hooks need Node.js 18+, and the `skills` installer used by every skill add-on needs 22.20+. With Node.js 20, skill add-ons are skipped and reported; choose 22 or 24 to get them.
+**Node.js.** The dev container ships the chosen Node.js version (24 when using Bun). `setup-ai.sh` keeps that version. ECC and ponytail hooks need Node.js 18+, and the `skills` installer used by every skill add-on needs 22.20+. With Node.js 20, skill add-ons are skipped and reported; choose 22 or 24 to get them.
 
 Behavior:
 

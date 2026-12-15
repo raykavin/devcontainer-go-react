@@ -53,8 +53,8 @@ Backend paths are relative to `backend/`, frontend paths to `frontend/`.
 - [ ] API client in `src/api/` (envelope, `ApiError`, CSRF header,
       credentials) and `VITE_API_BASE_URL` declared in `src/vite-env.d.ts`.
 - [ ] Session: `SessionProvider` over `/api/v1/auth/me` for internal apps.
-- [ ] Commit the lockfile produced by the first install (`pnpm-lock.yaml`
-      for pnpm); `frontend/Dockerfile` needs it (`--frozen-lockfile`).
+- [ ] Commit exactly one lockfile for the chosen manager in `frontend/`
+      (`pnpm-lock.yaml`, `package-lock.json` or `bun.lock`).
 - [ ] If a test runner was approved: install it, add a `test` script, and
       write the first component test as the model for the next ones.
 
@@ -102,12 +102,11 @@ Backend paths are relative to `backend/`, frontend paths to `frontend/`.
       `/readyz` (readiness) using `gobox/healthcheck`;
       `scripts/sh/healthcheck.sh` port matches
       `application.health_server_listen_port` (both 3001 in the template).
-- [ ] Build contexts hold no secrets: add `backend/.dockerignore` (at least
-      `configs/*.yml` except examples) and `frontend/.dockerignore`
-      (`node_modules`, `dist`, `.env*.local`). The root `.dockerignore` does
-      not apply to these contexts. Requires approval: it changes the build.
-- [ ] `frontend/Dockerfile` uses pnpm; if the project chose npm, adapt it
-      (approval). Decide how the production `VITE_API_BASE_URL` is passed
+- [ ] Check `frontend/.dockerignore` and add `backend/.dockerignore` with
+      approval (exclude `configs/*.yml` except examples). The root
+      `.dockerignore` does not apply to these build contexts.
+- [ ] Verify the production image uses the selected `PKG_MANAGER`.
+      Decide how the production `VITE_API_BASE_URL` is passed
       (`make front-build-image` does not pass it yet).
 - [ ] nginx: SPA fallback (`try_files $uri /index.html`) once a router is
       adopted, and whether it runs as the non-root user it creates.

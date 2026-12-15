@@ -1,11 +1,22 @@
 # Global build arguments
 ARG NODE_BUILD_BASE_IMAGE=24-trixie-slim
+ARG PKG_MANAGER=pnpm
 ARG PROJECT_NAME="my-app"
 ARG TZ=America/Belem
 
-# Build stage
-FROM node:${NODE_BUILD_BASE_IMAGE} AS build
+# Each build requires the exact lockfile for its package manager.
+FROM node:${NODE_BUILD_BASE_IMAGE} AS frontend-pnpm
+RUN corepack enable
+COPY pnpm-lock.yaml /build/
 
+FROM node:${NODE_BUILD_BASE_IMAGE} AS frontend-npm
+COPY package-lock.json /build/
+
+FROM oven/bun:1.4.5 AS frontend-bun
+COPY bun.lock bunfig.toml /build/
+
+FROM frontend-${PKG_MANAGER} AS build
+ARG PKG_MANAGER
 ARG PROJECT_NAME
 ARG TZ
 
@@ -25,15 +36,13 @@ RUN apt-get update \
 RUN ln -snf /usr/share/zoneinfo/${TZ} /etc/localtime \
  && echo ${TZ} > /etc/timezone
 
-RUN corepack enable
-
-COPY package.json pnpm-lock.yaml* ./
-
-RUN pnpm install --frozen-lockfile
+COPY package.json ./
+RUN if [ "$PKG_MANAGER" = npm ]; then npm ci; \
+    else "$PKG_MANAGER" install --frozen-lockfile; fi
 
 COPY . .
 
-RUN pnpm run build
+RUN "$PKG_MANAGER" run build
 
 # Runtime stage
 FROM nginx:alpine AS runtime

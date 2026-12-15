@@ -1,5 +1,6 @@
 PROJECT_NAME ?= my-app
-PKG_MANAGER  ?= pnpm
+# The dev image exports this. Host builds read the same choice from Compose.
+PKG_MANAGER  ?= $(shell sed -n 's/^[[:space:]]*PKG_MANAGER: "\([^"]*\)".*/\1/p' .devcontainer/docker-compose.yml)
 VERSION      ?= 1.0.0
 
 .PHONY: help
@@ -82,7 +83,9 @@ front-build:
 
 .PHONY: front-build-image
 front-build-image:
+	@PKG_MANAGER="$(PKG_MANAGER)" sh .devcontainer/setup-frontend.sh --check-build
 	@docker build -f frontend/Dockerfile \
+		--build-arg PKG_MANAGER=$(PKG_MANAGER) \
 		--build-arg PROJECT_NAME=$(PROJECT_NAME) \
 		-t $(PROJECT_NAME)-web:$(VERSION) frontend/
 
