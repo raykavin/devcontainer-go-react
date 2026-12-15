@@ -9,7 +9,7 @@ container). Each Dockerfile's build context is its own folder.
 | --- | --- | --- |
 | `make back-build` | `docker build -f backend/Dockerfile --build-arg APP_NAME=$(PROJECT_NAME) -t $(PROJECT_NAME)-api:$(VERSION) backend/` | `PROJECT_NAME` (default `my-app`), `VERSION` (default `1.0.0`) |
 | `make back-deploy` | `backend/scripts/sh/deploy.sh $(PROJECT_NAME)-api $(VERSION)` → `docker push <image>:<version>` | same |
-| `make front-build-image` | `docker build -f frontend/Dockerfile --build-arg PROJECT_NAME=$(PROJECT_NAME) -t $(PROJECT_NAME)-web:$(VERSION) frontend/` | same; `VITE_API_BASE_URL` is **not** passed (see below) |
+| `make front-build-image` | `docker build -f frontend/Dockerfile --build-arg PKG_MANAGER=$(PKG_MANAGER) --build-arg PROJECT_NAME=$(PROJECT_NAME) -t $(PROJECT_NAME)-web:$(VERSION) frontend/` | same; `VITE_API_BASE_URL` is **not** passed (see below) |
 
 There is no `front-deploy` target: push the web image with
 `docker push $(PROJECT_NAME)-web:$(VERSION)` (or a registry-prefixed tag).
@@ -32,8 +32,9 @@ backend build.
 
 ## Frontend image (`frontend/Dockerfile`)
 
-- Build stage `node:24-trixie-slim` (`NODE_BUILD_BASE_IMAGE`), pnpm through
-  corepack, `pnpm install --frozen-lockfile`, `pnpm run build`.
+- Make reads `PKG_MANAGER` from Compose unless overridden. Direct Docker
+  builds default to pnpm. Node.js builds use Corepack and frozen pnpm
+  installs or `npm ci`. Bun builds use `oven/bun` and a frozen install.
 - `VITE_API_BASE_URL` build argument, default `https://api.example.com`;
   it is compiled into the public bundle. Empty means same origin.
 - Runtime stage `nginx:alpine` serving `dist/` on port 80, `HEALTHCHECK`
@@ -56,20 +57,14 @@ name inside the backend image.
 
 - [ ] `/validate all` passed for the commit being built; working tree clean.
 - [ ] Every `COPY` source exists in its build context.
-- [ ] **Frontend lockfile:** `frontend/pnpm-lock.yaml` is committed (the
-      template ships none; the first `pnpm install` in the dev container
-      creates it). Without it `--frozen-lockfile` fails. If the project uses
-      npm, the Dockerfile must be adapted first (approval).
+- [ ] Commit exactly one lockfile in `frontend/` matching `PKG_MANAGER`
+      (`pnpm-lock.yaml`, `package-lock.json` or `bun.lock`).
 - [ ] **API origin:** decide the production `VITE_API_BASE_URL` and build
       with `docker build -f frontend/Dockerfile --build-arg
-      VITE_API_BASE_URL=<origin or empty> ...`, since `make
+      PKG_MANAGER=<manager> --build-arg VITE_API_BASE_URL=<origin or empty> ...`, since `make
       front-build-image` uses the Dockerfile's placeholder default.
-- [ ] **No secrets in the build contexts** (known template issue): neither
-      `backend/` nor `frontend/` has a `.dockerignore`, and the root one
-      does not apply to them. `COPY . .` sends `backend/configs/*.yml` into
-      the backend build stage and `frontend/.env*` files into the frontend
-      build, where Vite reads `.env.local`/`.env.production*` and embeds
-      their `VITE_*` values. Check that those files are absent or harmless,
-      or add context `.dockerignore` files (requires approval: it changes the
-      build).
+- [ ] Verify both build contexts exclude secrets. Check `backend/configs/*.yml`
+      because the root `.dockerignore` does not apply to `backend/`.
+      `frontend/.dockerignore` excludes local dependencies, environment files
+      and `.npmrc`. Vite embeds `VITE_*` values in the public bundle.
 - [ ] The version tag was never pushed before.

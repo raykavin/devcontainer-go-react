@@ -26,7 +26,8 @@ Image details, variables and known issues: [deploy-config.md](deploy-config.md).
    web image, confirm the production `VITE_API_BASE_URL` with the user.
 5. **Build.** API: `make back-build VERSION=<version> PROJECT_NAME=<name>`.
    Web: `docker build -f frontend/Dockerfile --build-arg PROJECT_NAME=<name>
-   --build-arg VITE_API_BASE_URL=<origin> -t <name>-web:<version> frontend/`
+   --build-arg PKG_MANAGER=<pnpm|npm|bun> --build-arg VITE_API_BASE_URL=<origin>
+   -t <name>-web:<version> frontend/`
    (or `make front-build-image` when the default origin is intended). Each
    build asks for permission. Report the resulting tags.
 6. **Push.** Confirm the target registry and tags with the user, tag the

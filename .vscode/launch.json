@@ -21,8 +21,8 @@
             "name": "Frontend Launcher",
             "type": "node-terminal",
             "request": "launch",
-            "command": "pnpm dev",
-            "cwd": "${workspaceFolder}/frontend",
+            "command": "make front-dev",
+            "cwd": "${workspaceFolder}",
         }
     ],
     "compounds": [

@@ -6,7 +6,6 @@ info() { echo "  $*"; }
 
 WORKSPACE="/workspaces"
 BACKEND_DIR="$WORKSPACE/backend"
-FRONTEND_DIR="$WORKSPACE/frontend"
 
 log "Configuring Git"
 cd "$WORKSPACE"
@@ -104,35 +103,7 @@ golangci-lint version
 log "Running initial backend lint"
 golangci-lint run || true
 
-log "Setting up frontend (React, package manager: $PKG_MANAGER)"
-
-if [ "$PKG_MANAGER" = "pnpm" ]; then
-  if ! command -v pnpm > /dev/null 2>&1; then
-    info "Enabling pnpm via corepack"
-    sudo corepack enable
-    corepack prepare pnpm@latest --activate
-  fi
-  # Without an explicit store-dir pnpm creates the store on the project's
-  # filesystem (/workspaces/.pnpm-store) instead of the pnpm_store volume
-  pnpm config set store-dir /home/vscode/.local/share/pnpm/store --global
-fi
-
-cd "$FRONTEND_DIR"
-
-if [ ! -f package.json ]; then
-  info "No package.json found in frontend/, skipping frontend setup"
-else
-  log "Installing frontend dependencies"
-  "$PKG_MANAGER" install
-
-  log "Verifying installed Node tools"
-  node --version
-  "$PKG_MANAGER" --version
-  npx tsc --version
-
-  log "Running initial frontend lint"
-  "$PKG_MANAGER" run lint || true
-fi
+sh "$WORKSPACE/.devcontainer/setup-frontend.sh"
 
 log "Linking fish configuration"
 mkdir -p "$HOME/.config/fish/conf.d"

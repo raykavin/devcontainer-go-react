@@ -39,15 +39,16 @@ Focus: $ARGUMENTS (both sides when no side is given)
 
 1. **Lockfile.** Without a lockfile, versions aren't pinned: report it
    first (the template ships none until the first install).
-2. **Vulnerabilities.** `pnpm audit --prod` (or `npm audit --omit=dev`),
+2. **Vulnerabilities.** `pnpm audit --prod`, `npm audit --omit=dev` or `bun audit --prod`,
    then the dev dependencies separately; they don't ship to users but run
    in the build.
-3. **Updates.** `pnpm outdated` (or `npm outdated`). Flag major versions,
+3. **Updates.** `"$PKG_MANAGER" outdated`. Flag major versions,
    and packages that must move together: `react`/`react-dom`/`@types/react*`,
    `vite`/`@vitejs/plugin-react`, `eslint`/`typescript-eslint`/plugins,
    `typescript`.
 4. **Hygiene.** Packages that look unused (search `src/` and the config
-   files for imports; `pnpm why <pkg>`), runtime packages that belong in
+   files for imports and use `pnpm why <pkg>`, `npm ls <pkg>` or
+   `bun why <pkg>`), runtime packages that belong in
    `devDependencies` (or the reverse), and heavy packages with a lighter
    platform or React alternative.
 
@@ -55,6 +56,6 @@ Focus: $ARGUMENTS (both sides when no side is given)
 
 A table per side: module/package, current, available, risk (vulnerability,
 breaking change, routine) and recommendation. Do not run `go get`,
-`go mod tidy`, `pnpm add/update/install`, `npm install` or edit `go.mod`,
+`go mod tidy`, any package install, update or audit fix, or edit `go.mod`,
 `package.json` or lockfiles; upgrades of high-impact dependencies need
 approval per `AGENTS.md`.

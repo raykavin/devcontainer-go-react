@@ -1,12 +1,14 @@
-# GO_VERSION, NODE_VERSION and TZ are injected by docker-compose.dev.yml
+# Project defaults come from docker-compose.yml.
 ARG GO_VERSION=1.27
 ARG NODE_VERSION=24
+ARG PKG_MANAGER=pnpm
 
 # Node.js binaries come from the official prebuilt image on Docker Hub.
 # Both images share the same Debian base (trixie), so the binaries are compatible.
 FROM node:${NODE_VERSION}-trixie-slim AS node
 
-FROM mcr.microsoft.com/devcontainers/go:2-${GO_VERSION}-trixie AS development
+# Keep Node available for add-ons and Ruflo independently of the frontend.
+FROM mcr.microsoft.com/devcontainers/go:2-${GO_VERSION}-trixie AS frontend-npm
 
 ARG TZ=America/Belem
 
@@ -30,6 +32,17 @@ RUN ln -sf /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -sf /usr/local/lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
     && rm -rf /usr/local/share/nvm \
     && node --version && npm --version
+
+# Corepack enables pnpm for the workspace user during post-create.
+FROM frontend-npm AS frontend-pnpm
+
+FROM frontend-npm AS frontend-bun
+COPY --from=oven/bun:1.4.5 /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -sf /usr/local/bin/bun /usr/local/bin/bunx && bun --version
+
+FROM frontend-${PKG_MANAGER} AS development
+ARG PKG_MANAGER
+ENV PKG_MANAGER=${PKG_MANAGER}
 
 RUN ln -snf /usr/share/zoneinfo/${TZ} /etc/localtime \
     && echo ${TZ} > /etc/timezone

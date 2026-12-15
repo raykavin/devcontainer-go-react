@@ -28,6 +28,8 @@ services:
       args:
         GO_VERSION: "1.27"
         NODE_VERSION: "24"
+        # init.sh selects Node.js (pnpm or npm) or Bun (bun).
+        PKG_MANAGER: "pnpm"
         TZ: "America/Belem"
     networks:
       - devnet

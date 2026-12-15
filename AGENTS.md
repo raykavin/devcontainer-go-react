@@ -43,11 +43,12 @@ To turn the template into a real project, follow
 - **Frontend:** React 19 · TypeScript 6 (`strict`) · Vite 8 with
   `@vitejs/plugin-react` · ESLint 9 flat config (typescript-eslint,
   react-hooks, react-refresh) · plain CSS with custom properties
-  (`src/index.css`) · package manager from `PKG_MANAGER` (pnpm by default).
+  (`src/index.css`) · Node.js with pnpm (default) or npm,
+  or Bun with `frontend/bunfig.toml`.
 - **Images:** `backend/Dockerfile` (multi-stage Alpine, non-root) and
-  `frontend/Dockerfile` (Node build, nginx runtime).
+  `frontend/Dockerfile` (Node.js or Bun build, nginx runtime).
 - **Dev environment:** one VS Code dev container (Debian trixie with Go and
-  Node.js 24, fish shell).
+  Node.js for tooling, optional Bun and the fish shell).
 
 ## Repository layout
 
@@ -59,7 +60,7 @@ To turn the template into a real project, follow
 | `.claude/` | Rules, references, skills, commands, subagents, hooks and settings for AI agents |
 | `Makefile` | Task entry point for both sides |
 
-Go commands run inside `backend/`, Node commands inside `frontend/` (or
+Go commands run inside `backend/`, frontend commands inside `frontend/` (or
 through the Makefile from the root). Never put Go files outside `backend/`
 or frontend code outside `frontend/`. Each Dockerfile's build context is its
 own folder: everything it copies must live there.
@@ -145,8 +146,10 @@ Details and snippets: `.claude/docs/fullstack-integration.md`.
 ## Commands
 
 Run inside the dev container from the repository root. `PKG_MANAGER` is set
-in `.devcontainer/devcontainer.json` (pnpm by default); use the package
-manager whose lockfile exists in `frontend/`.
+by the build argument in `.devcontainer/docker-compose.yml`. Keep exactly
+one matching lockfile in `frontend/` after setup. Use `pnpm-lock.yaml`
+for pnpm, `package-lock.json` for npm or `bun.lock` for Bun. Check the
+configurator offline with `sh .devcontainer/test-frontend.sh`.
 
 | Task | Command |
 | --- | --- |

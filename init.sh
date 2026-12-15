@@ -6,10 +6,11 @@
 # writes the answers to:
 #   .devcontainer/.env.local          personal values (gitignored), created
 #                                     from .devcontainer/.env.example
-#   .devcontainer/devcontainer.json   container name, package manager, AI
+#   .devcontainer/devcontainer.json   container name, AI
 #                                     tooling flags, add-ons and the Claude
 #                                     Code VS Code extension
-#   .devcontainer/docker-compose.yml  container name, Go/Node versions, timezone
+#   .devcontainer/docker-compose.yml  container name, Go/Node versions,
+#                                     frontend package manager and timezone
 #   CLAUDE.local.md                   copied from CLAUDE.local.example.md when
 #                                     Claude Code or ECC is enabled (if missing)
 #
@@ -231,8 +232,23 @@ CUR_TZ="$(env_get TZ)"
 PROJECT_NAME=$(ask_match "Project name" "$(env_get PROJECT_NAME)" \
   '^[A-Za-z0-9][A-Za-z0-9_.-]*$' "letters, digits, '.', '_' or '-'")
 GO_VERSION=$(ask_choice "Go version" "1.27 1.26" "$(compose_arg GO_VERSION)")
-NODE_VERSION=$(ask_choice "Node.js version" "24 22 20" "$(compose_arg NODE_VERSION)")
-PKG_MANAGER=$(ask_choice "Package manager" "pnpm npm" "$(cur PKG_MANAGER)")
+CURRENT_MANAGER=$(compose_arg PKG_MANAGER)
+case "$CURRENT_MANAGER" in
+  bun) CURRENT_RUNTIME=bun ;;
+  npm|pnpm) CURRENT_RUNTIME=node ;;
+  *) echo "Expected PKG_MANAGER (pnpm, npm or bun) in $COMPOSE_FILE." >&2; exit 1 ;;
+esac
+FRONTEND_RUNTIME=$(ask_choice "Frontend runtime" "node bun" "$CURRENT_RUNTIME")
+if [ "$FRONTEND_RUNTIME" = bun ]; then
+  PKG_MANAGER=bun
+  NODE_VERSION=24
+  echo "  Bun runs frontend scripts. Node.js 24 stays available for optional tools."
+else
+  NODE_VERSION=$(ask_choice "Node.js version" "24 22 20" "$(compose_arg NODE_VERSION)")
+  [ "$CURRENT_MANAGER" != bun ] || CURRENT_MANAGER=pnpm
+  PKG_MANAGER=$(ask_choice "Package manager" "pnpm npm" "$CURRENT_MANAGER")
+fi
+PKG_MANAGER="$PKG_MANAGER" sh .devcontainer/setup-frontend.sh --check
 TIMEZONE=$(ask_match "Timezone" "$CUR_TZ" '^[A-Za-z0-9_+/-]+$' "e.g. America/Sao_Paulo")
 echo ""
 GIT_USERNAME=$(ask "Git user.name"                   "$(env_get GIT_CONFIG_DEV_USERNAME)")
@@ -312,7 +328,6 @@ env_set GIT_INIT_DEFAULT_BRANCH "$GIT_BRANCH"
 # --- devcontainer.json ----------------------------------------------------------
 echo "> Updating $DEVCONTAINER_JSON"
 sed_inplace "$DEVCONTAINER_JSON" -e "s|\"name\": \"[^\"]*\"|\"name\": \"$PROJECT_NAME DevContainer (Go + React)\"|"
-json_set PKG_MANAGER       "$PKG_MANAGER"
 json_set AI_INSTALL_CLAUDE "$AI_CLAUDE"
 json_set AI_INSTALL_ECC    "$AI_ECC"
 if grep -q '"AI_ADDONS": "' "$DEVCONTAINER_JSON"; then
@@ -331,6 +346,7 @@ sed_inplace "$COMPOSE_FILE" \
   -e "/^  workspace:/,/^  [^ ]/s|container_name: .*|container_name: dev_$PROJECT_NAME|" \
   -e "s|GO_VERSION: \"[^\"]*\"|GO_VERSION: \"$GO_VERSION\"|" \
   -e "s|NODE_VERSION: \"[^\"]*\"|NODE_VERSION: \"$NODE_VERSION\"|" \
+  -e "s|PKG_MANAGER: \"[^\"]*\"|PKG_MANAGER: \"$PKG_MANAGER\"|" \
   -e "s|TZ: \"[^\"]*\"|TZ: \"$TIMEZONE\"|"
 
 # --- personal Claude instructions -----------------------------------------------
@@ -345,7 +361,11 @@ echo "> Done. Summary:"
 echo "    Ruflo:        $RUFLO_PROFILE"
 echo "    Project:      $PROJECT_NAME"
 echo "    Go:           $GO_VERSION"
-echo "    Node:         $NODE_VERSION ($PKG_MANAGER)"
+if [ "$PKG_MANAGER" = bun ]; then
+  echo "    Frontend:     Bun (Node.js $NODE_VERSION for tooling)"
+else
+  echo "    Frontend:     Node.js $NODE_VERSION ($PKG_MANAGER)"
+fi
 echo "    Timezone:     $TIMEZONE"
 echo "    Git:          $GIT_USERNAME <$GIT_EMAIL> -> $GIT_REPO ($GIT_BRANCH)"
 echo "    Claude Code:  $(to_yes_no "$AI_CLAUDE") (VS Code extension + CLI)"

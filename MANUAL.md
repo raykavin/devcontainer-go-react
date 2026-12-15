@@ -38,24 +38,24 @@ On the host you only need:
 - Optional: the `code` command on your `PATH`, so `init.sh` can open the
   container for you.
 
-Go, Node.js, the package manager, Claude Code and every Go and frontend tool
-are installed inside the container. Nothing else is required on the host.
+The container installs Go, the selected frontend tools and any enabled AI
+tools. Nothing else is required on the host.
 
 ## 2. Create a project from the template
 
 1. Clone the template under the new project's name and run the configurator:
 
    ```sh
-   git clone https://github.com/raykavin/devcontainer-full.git my-app
+   git clone https://github.com/raykavin/devcontainer-go-react.git my-app
    cd my-app
    ./init.sh
    ```
 
 2. Answer the questions (Enter accepts the default shown in brackets):
-   project name, Go and Node.js versions, package manager, timezone, Git
-   identity, remote and initial branch, whether to install Claude Code and
-   ECC, and which add-ons you want (section 8). Where each answer is stored:
-   README, [Configure](README.md#2-configure).
+   project name, Go version, frontend runtime (Node.js with pnpm or npm,
+   or Bun), timezone, Git identity, remote, initial branch, Claude Code, ECC,
+   add-ons (section 8) and Ruflo profile. The [setup table](README.md#2-configure)
+   shows where the template saves each answer.
 
 3. At the end, `init.sh` offers to delete itself and open VS Code directly
    in the dev container. Answer `n` to keep the script; then open the folder
@@ -70,7 +70,8 @@ are installed inside the container. Nothing else is required on the host.
 
    ```sh
    go version && golangci-lint version
-   node --version && pnpm --version     # or npm --version
+   echo "$PKG_MANAGER"                  # pnpm, npm or bun
+   "$PKG_MANAGER" --version
    make help
    claude --version                     # if you chose Claude Code or ECC
    ```
@@ -82,6 +83,29 @@ are installed inside the container. Nothing else is required on the host.
 
 You can re-run `./init.sh` at any time to change your answers (if you kept
 it), then run **Dev Containers: Rebuild Container**.
+
+### Changing the frontend runtime
+
+Use `./init.sh` on the host or edit `services.workspace.build.args.PKG_MANAGER`
+in `.devcontainer/docker-compose.yml` if the script is gone. The choices are
+`pnpm` (default), `npm` and `bun`. The dev image exports the value for every
+shell. When upgrading an older template, move any `PKG_MANAGER` override from
+`devcontainer.json` to Compose and remove the old entry.
+
+- **Node.js** asks for the version and package manager. Use `pnpm-lock.yaml`
+  for pnpm or `package-lock.json` for npm.
+- **Bun** skips those questions. The image adds Bun and bunx and keeps Node.js
+  24 for optional AI tools. Keep `frontend/bunfig.toml` so `bun run` uses Bun
+  for Vite, TypeScript and ESLint even when Node is installed. Commit `bun.lock`.
+
+For an existing project, make the switch on a branch. Preserve the current
+lockfile in Git and review the migration with your team. Setup refuses a
+conflicting lockfile and never deletes one. Keep only the selected manager's
+lockfile in `frontend/`. If you need the container to create the new lockfile,
+move the old one out of `frontend/` first. A fresh install may resolve different
+versions. Rebuild the container, review the generated lockfile, then run
+`make front-lint`, `make front-typecheck` and `make front-build`. Commit
+the lockfile and Compose selection together.
 
 ## 3. Join an existing project
 
@@ -128,9 +152,9 @@ Rules:
 - Changes apply only to a new container: run **Dev Containers: Rebuild
   Container**. Reloading the window is not enough.
 - Every lifecycle step is idempotent, so rebuilding is always safe.
-- Versioned settings (`PKG_MANAGER`, the AI flags) live in
-  `containerEnv` in `devcontainer.json`, which overrides `env_file`. Never
-  put personal values or tokens there.
+- Compose stores the versioned frontend choice in the `PKG_MANAGER` build
+  argument. The AI flags live in `devcontainer.json`. Keep personal values
+  and tokens out of both files.
 
 ### Private Go module proxy
 
@@ -189,10 +213,9 @@ Notes:
   pnpm store volumes; all survive rebuilds.
 - The template has no `backend/.golangci.yml` yet, so golangci-lint runs
   with its defaults until you add one.
-- The VS Code "Frontend Launcher" runs `pnpm dev`; edit
-  `.vscode/launch.json` if you chose npm.
-- Add frontend dependencies with the package manager
-  (`cd frontend && pnpm add <pkg>`), never by editing `node_modules`. New
+- The VS Code "Frontend Launcher" runs `make front-dev` for all three managers.
+- In `frontend/`, add dependencies with `pnpm add <pkg>`, `npm install <pkg>`
+  or `bun add <pkg>` according to the project selection. New
   runtime dependencies (router, state, data fetching, UI kit, test runner)
   are a decision: `AGENTS.md` lists them under approvals.
 
@@ -243,7 +266,7 @@ covers:
 - renaming the module and wiring `backend/cmd/api/main.go` (config, logger,
   database, `internal/app`, HTTP and health servers with graceful shutdown);
 - the frontend shell, the API client and the authentication flow;
-- configuration, lint config, CI for both sides, the pnpm lockfile and docs;
+- configuration, lint config, CI for both sides, the frontend lockfile and docs;
 - known template issues to fix before the first production build
   (section 12).
 
@@ -804,19 +827,19 @@ make front-build-image PROJECT_NAME=my-app VERSION=1.2.0  # image my-app-web:1.2
 
 - The backend container runs `/usr/local/bin/<name> -config /<name>/config.yml`.
   Mount the real config file there; it is never baked into the image.
-- The frontend image builds with `pnpm install --frozen-lockfile`, so
-  commit `frontend/pnpm-lock.yaml` first. `VITE_API_BASE_URL` is a build
-  argument: `make front-build-image` does not pass it, so the image uses the
-  Dockerfile's placeholder `https://api.example.com` unless you build with
-  `docker build --build-arg VITE_API_BASE_URL=... frontend/`.
+- `make front-build-image` reads the project selection from Compose unless you
+  override `PKG_MANAGER`. Commit the [matching lockfile](README.md#2-configure)
+  first. Docker uses a frozen install with pnpm or Bun and `npm ci` with npm.
+  Only `dist/` goes into nginx. The default API origin is the placeholder
+  `https://api.example.com`. To set your own, use
+  `docker build --build-arg PKG_MANAGER=bun --build-arg VITE_API_BASE_URL=... frontend/`
+  with the project's manager. A direct Docker build defaults to pnpm.
 - There is no `front-deploy` target; push the web image with `docker push`
   (`.claude/skills/deploy/deploy-config.md`).
 - Known template issues to fix before production (listed in the bootstrap
-  checklist): `backend/` and `frontend/` have no `.dockerignore`, so local
-  files such as `backend/configs/api.yml` or `frontend/.env.local` are sent
-  to the build (and Vite embeds `VITE_*` values from `.env.local` in the
-  bundle); the frontend Dockerfile always uses pnpm; nginx has no SPA
-  fallback for client-side routes and runs as root.
+  checklist) include the missing `backend/.dockerignore` and nginx running
+  as root without an SPA fallback. The frontend build excludes local
+  dependencies, build outputs, `.npmrc` and `.env*` files.
 - In Claude Code, `/deploy` runs the pre-flight checks and asks before
   building or pushing.
 
@@ -834,7 +857,7 @@ Named volumes survive rebuilds:
 | `postgres_data` | Postgres service | Development database |
 
 - Sign out of Claude Code: `/logout` inside Claude Code.
-- Reinstall frontend dependencies: `cd frontend && pnpm install --force`.
+- Reinstall frontend dependencies in `frontend/` with `"$PKG_MANAGER" install`.
   Don't delete `node_modules` (the hook blocks it): it is a volume mount.
 - Full reset: close VS Code, find the project's volumes with
   `docker volume ls` (their names start with the Compose project name) and
@@ -866,4 +889,4 @@ Named volumes survive rebuilds:
 | A Bash command was blocked by `validate-bash.sh` | Intended guardrail (section 7). Run the command yourself if you really need it |
 | Saving a frontend file adds semicolons or double quotes | The VS Code Prettier extension formats with its defaults, which differ from the project's style. Add a Prettier config matching ESLint (bootstrap checklist) or disable format on save for TypeScript |
 | `go mod tidy` or `go get` can't reach private modules | Check the private proxy variables (section 4), then rebuild |
-| `make front-build-image` fails on the lockfile | Commit `frontend/pnpm-lock.yaml` (section 12) |
+| `make front-build-image` fails on the lockfile | Check the selected manager and commit its lockfile (section 12) |
