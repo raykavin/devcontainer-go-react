@@ -51,6 +51,27 @@ test('project roles and worktree base are available in this template', () => {
   assert.ok(agentHooks.some(h => h.hooks.some(x => x.command.includes('hooks/limit-delegation.sh'))))
 })
 
+test('write options of pre-approved commands still ask first', () => {
+  // ask takes precedence over allow, so read-only agents cannot write through these silently.
+  const { allow, ask } = JSON.parse(read('settings.json')).permissions
+  const guards = {
+    'Bash(go env *)': ['Bash(go env *-w*)', 'Bash(go env *-u*)'],
+    'Bash(gofmt -l *)': ['Bash(gofmt *-w*)'],
+    'Bash(go build *)': ['Bash(go build *-o*)'],
+    'Bash(go test *)': ['Bash(go test *-o*)', 'Bash(go test *profile*)', 'Bash(go test *-trace*)'],
+    'Bash(golangci-lint run *)': ['Bash(golangci-lint run *--fix*)'],
+    'Bash(pnpm exec eslint *)': ['Bash(pnpm exec eslint *--fix*)'],
+    'Bash(pnpm run lint *)': ['Bash(pnpm run lint *--fix*)'],
+    'Bash(npm run lint *)': ['Bash(npm run lint *--fix*)'],
+    'Bash(git diff *)': ['Bash(git diff *--output*)'],
+    'Bash(git log *)': ['Bash(git log *--output*)'],
+    'Bash(git show *)': ['Bash(git show *--output*)'],
+  }
+  for (const [rule, needed] of Object.entries(guards)) {
+    if (allow.includes(rule)) for (const guard of needed) assert.ok(ask.includes(guard), rule + ' needs ' + guard)
+  }
+})
+
 test('runtime notices before the status line keep the report and its status', async () => {
   const notice = '[harness: subagent output matched instruction-shaped pattern(s): settings-json. Control tags below are neutralized.]'
   const { result } = await run(review, { code: notice + '\n\nDONE\nReviewed settings', security: notice + '\nBLOCKED\nno access' })
