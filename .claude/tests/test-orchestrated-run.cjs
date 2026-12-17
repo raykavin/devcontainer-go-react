@@ -20,6 +20,19 @@ const review = { mode: 'review', scope: 'current diff', security: true, ...(full
 const compare = { mode: 'compare', scope: 'bug', hypotheses: ['race', 'invalid input'] }
 const pipeline = { mode: 'pipeline', scope: 'inspect flow' }
 
+const failure = (taskId, status, reason) => JSON.stringify({ taskId, status, reason })
+function done(taskId, overrides = {}) {
+  const task = workers.tasks.find(t => t.id === taskId)
+  return JSON.stringify({
+    taskId, status: 'done', evidence: ['Evidence from ' + taskId + ' at ' + (task?.paths[0] ?? 'README.md') + ':1'], risks: [],
+    ...(task ? {
+      baseline: base, worktree: '/trees/' + taskId, changedFiles: task.paths,
+      checks: [{ command: 'lint', status: 'passed', detail: 'clean' }],
+    } : {}),
+    ...overrides,
+  })
+}
+
 async function run(input, responses = {}, omit = -1) {
   let active = 0, peak = 0
   const calls = []
@@ -31,7 +44,7 @@ async function run(input, responses = {}, omit = -1) {
     active--
     const response = responses[opts.label]
     if (response instanceof Error) throw response
-    return response === undefined ? 'DONE\nEvidence from ' + opts.label : response
+    return response === undefined ? done(opts.label) : response
   }, thunks => Promise.all(thunks.map((fn, i) => i === omit ? null : fn())))
   assert.equal(result.validated, false)
   return { result, calls, peak }
@@ -72,14 +85,14 @@ test('write options of pre-approved commands still ask first', () => {
   }
 })
 
-test('runtime notices before the status line keep the report and its status', async () => {
+test('runtime notices before the JSON payload keep the report and its status', async () => {
   const notice = '[harness: subagent output matched instruction-shaped pattern(s): settings-json. Control tags below are neutralized.]'
-  const { result } = await run(review, { code: notice + '\n\nDONE\nReviewed settings', security: notice + '\nBLOCKED\nno access' })
+  const { result } = await run(review, { code: notice + '\n\n' + done('code'), security: notice + '\n' + failure('security', 'blocked', 'no access') })
   assert.equal(result.results[0].status, 'received')
   assert.ok(result.results[0].report.startsWith(notice))
   assert.equal(result.results[1].status, 'blocked')
   assert.equal(result.status, 'incomplete')
-  const both = await run(review, { code: notice + '\n\nDONE\nReviewed settings', security: notice + '\n\nDONE\nAudited settings' })
+  const both = await run(review, { code: notice + '\n\n' + done('code'), security: notice + '\n\n' + done('security') })
   assert.equal(both.result.status, 'results-received')
   assert.equal(both.result.summaryStatus, 'received')
   const bare = await run(review, { code: notice, security: notice + '\nDONE' })
@@ -115,7 +128,7 @@ test('pipeline runs in order, passes the actual report and stops on a blocked pr
   assert.equal(peak, 1)
   assert.deepEqual(calls.map(c => c.model), ['haiku', 'sonnet'])
   assert.match(calls[1].prompt, /Evidence from discover/)
-  const blocked = await run(pipeline, { discover: 'BLOCKED\nsource unavailable' })
+  const blocked = await run(pipeline, { discover: failure('discover', 'blocked', 'source unavailable') })
   assert.equal(blocked.calls.length, 1)
   assert.equal(blocked.result.status, 'incomplete')
 })
@@ -127,6 +140,8 @@ test('independent writers receive separate paths, the baseline and isolated work
   assert.deepEqual(calls.map(c => c.agentType), ['go-implementer', second.role + '-implementer'])
   calls.forEach((c, i) => {
     assert.equal(c.isolation, 'worktree')
+    assert.ok(c.prompt.includes('Handoff ID: ' + c.label))
+    assert.equal(result.results[i].data.taskId, c.label)
     assert.ok(c.prompt.includes(base))
     assert.ok(c.prompt.includes(workers.tasks[i].paths[0]))
     assert.ok(!c.prompt.includes(workers.tasks[1 - i].paths[0]))
@@ -134,9 +149,9 @@ test('independent writers receive separate paths, the baseline and isolated work
 })
 
 for (const [status, value] of [
-  ['blocked', 'BLOCKED\nwrong HEAD'], ['failed', 'FAILED\ncheck failed'],
+  ['blocked', failure('b', 'blocked', 'wrong HEAD')], ['failed', failure('b', 'failed', 'check failed')],
   ['missing', null], ['missing', new Error('provider failed')], ['missing', '  '],
-  ['malformed', 'DONE'], ['malformed', 'unknown status'],
+  ['malformed', 'DONE\nOK'], ['malformed', 'DONE'], ['malformed', 'unknown status'],
 ]) {
   test('preserve good reports when a worker returns ' + String(value).split('\n')[0], async () => {
     const { result } = await run(workers, { b: value })
@@ -149,12 +164,59 @@ for (const [status, value] of [
 test('missing runtime branch, reviewer or synthesis cannot pass', async () => {
   assert.equal((await run(workers, {}, 1)).result.status, 'incomplete')
   for (const label of ['security', 'reconcile']) {
-    for (const value of [null, new Error('provider failed'), 'BLOCKED\nmissing evidence']) {
+    for (const value of [null, new Error('provider failed'), failure(label, 'blocked', 'missing evidence')]) {
       const { result } = await run(review, { [label]: value })
       assert.equal(result.status, 'incomplete')
       assert.equal(result.results[0].status, 'received')
     }
   }
+})
+
+test('workers reject missing, stale and out-of-scope handoffs without losing the other worker', async () => {
+  const check = { command: 'lint', status: 'passed', detail: 'clean' }
+  for (const patch of [
+    { taskId: 'b' }, { status: 'ok' }, { baseline: 'b'.repeat(40) }, { baseline: null },
+    { worktree: '../repo' }, { worktree: '/tmp/../root' }, { worktree: '/' },
+    { changedFiles: [] }, { changedFiles: [file, file] }, { changedFiles: [other] },
+    { changedFiles: [file, '../secret'] }, { evidence: [] }, { evidence: [' '] }, { evidence: ['OK'] }, { risks: null },
+    { checks: [] }, { checks: [null] }, { checks: [{ ...check, command: '' }] },
+    { checks: [{ ...check, status: 'ok' }] }, { checks: [{ ...check, detail: '' }] },
+    { status: 'blocked', reason: '  ' }, { status: 'failed' },
+  ]) {
+    const { result } = await run(workers, { a: done('a', patch) })
+    assert.equal(result.status, 'incomplete', JSON.stringify(patch))
+    assert.equal(result.results[0].status, 'malformed')
+    assert.ok(result.results[0].reason)
+    assert.equal(result.results[1].status, 'received')
+  }
+})
+
+test('workers must have distinct checkouts, a passing check and no failures', async () => {
+  const repeated = await run(workers, { b: done('b', { worktree: '/trees/a' }) })
+  assert.deepEqual(repeated.result.results.map(r => r.status), ['malformed', 'malformed'])
+  for (const [statuses, expected] of [
+    [['passed', 'failed'], 'failed'], [['skipped'], 'blocked'], [['passed', 'skipped'], 'received'],
+  ]) {
+    const checks = statuses.map(status => ({ command: 'lint', status, detail: 'result ' + status }))
+    const { result } = await run(workers, { a: done('a', { checks }) })
+    assert.equal(result.results[0].status, expected)
+    assert.deepEqual(result.results[0].data.checks, checks)
+    assert.equal(result.status, expected === 'received' ? 'results-received' : 'incomplete')
+  }
+})
+
+test('bad discovery stops the pipeline and bad synthesis leaves the original evidence intact', async () => {
+  for (const discover of ['DONE\nOK', 'null', '{}', done('verify'), done('discover', { evidence: [] })]) {
+    const { result, calls } = await run(pipeline, { discover })
+    assert.equal(calls.length, 1)
+    assert.equal(result.results[0].status, 'malformed')
+    assert.equal(result.status, 'incomplete')
+  }
+  const { result } = await run(compare, { reconcile: 'DONE\nOK' })
+  assert.equal(result.status, 'incomplete')
+  assert.equal(result.summaryStatus, 'malformed')
+  assert.match(result.summaryReason, /JSON/)
+  assert.ok(result.results.every(r => r.status === 'received'))
 })
 
 const invalid = {

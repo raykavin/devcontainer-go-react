@@ -268,6 +268,9 @@ up to two writers in isolated worktrees, reviews each diff and runs the
 combined checks. Resolve shared contracts before splitting ownership.
 Use `pipeline` for dependencies, `compare` for competing hypotheses and
 explicit `mesh` or `hierarchical` for read-only coordination.
+The saved workflow checks JSON handoffs against assigned IDs and evidence.
+Writer reports must also match the approved baseline and file ownership,
+identify distinct worktrees and include successful checks.
 
 See [orchestration examples and limits](.claude/docs/orchestration.md)
 for the optional `/orchestrated-run` workflow, test commands and recovery.

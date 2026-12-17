@@ -298,6 +298,12 @@ the current commit, assigns exact files to `go-implementer` and `react-implement
 inspects the worktrees before integration. Uncommitted inputs stay in
 the main session. The coordinator runs the combined checks there.
 
+Check each JSON handoff against the actual worktree, including untracked
+files. In `/orchestrated-run`, inspect `reason` on rejected reports and
+`summaryReason` on rejected synthesis. Keep successful siblings and resolve
+the missing evidence before integration. A received report still requires
+independent verification.
+
 Use `/orchestrate compare` or `swarm` for independent hypotheses. Request
 `mesh` for a direct peer exchange or `hierarchical` for one lead with
 specialists. These investigations are read only. Check `/tasks` or

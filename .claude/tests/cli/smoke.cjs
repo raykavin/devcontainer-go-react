@@ -108,10 +108,25 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
         if (!main && messages.includes('fixture-receiver') && messages.includes('fixture-evidence'))
           peerReceived = true
       }
-      // Review reports quote permissions, which makes the runtime prepend a notice.
-      return { type: 'text', text: mode === 'review'
-        ? 'DONE\nChecked .claude/settings.json: "permissions": {"allow": ["Bash(go test *)"], "deny": ["Read(./.env)"]}.'
-        : 'DONE\nSynthetic report.' }
+      const taskId = messages.match(/Handoff ID: ([\w-]+)\./)?.[1]
+      if (!taskId) return { type: 'text', text: 'Synthetic response.' }
+      // Quoted permissions exercise the runtime notice parser on affected CLIs.
+      const evidence = mode === 'review'
+        ? ['Checked .claude/settings.json:1 "permissions": {"allow": ["Bash(go test *)"], "deny": ["Read(./.env)"]}.']
+        : ['Synthetic evidence from .claude/settings.json:1']
+      const data = { taskId, status: 'done', evidence, risks: [] }
+      if (mode === 'workers') {
+        const task = tasks.find(t => t.id === taskId)
+        const worktree = git('worktree', 'list', '--porcelain').split('\n')
+          .filter(line => line.startsWith('worktree ')).map(line => line.slice(9))
+          .find(dir => fs.existsSync(join(dir, task.paths[0])))
+        if (!worktree) return { type: 'text', text: JSON.stringify({ taskId, status: 'failed', reason: 'No write' }) }
+        Object.assign(data, {
+          worktree, baseline: git('-C', worktree, 'rev-parse', 'HEAD'), changedFiles: task.paths,
+          checks: [{ command: 'test -f ' + task.paths[0], status: 'passed', detail: 'Fixture saw worker file.' }],
+        })
+      }
+      return { type: 'text', text: JSON.stringify(data) }
     }
     const server = createServer(async (req, res) => {
       if (!req.url.startsWith('/v1/messages')) return res.writeHead(404).end()
@@ -148,6 +163,11 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
     const trees = git('worktree', 'list', '--porcelain').split('\n')
       .filter(line => line.startsWith('worktree ')).slice(1).map(line => line.slice(9))
     assert.equal(trees.length, 2)
+    for (const row of result.results) {
+      assert.ok(trees.includes(row.data.worktree))
+      assert.equal(row.data.baseline, base)
+      assert.ok(fs.existsSync(join(row.data.worktree, row.data.changedFiles[0])))
+    }
     assert.equal(git('status', '--porcelain'), '')
     for (const dir of trees) {
       assert.equal(git('-C', dir, 'rev-parse', 'HEAD'), base)
