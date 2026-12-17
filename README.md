@@ -182,6 +182,8 @@ make dev                # Backend and frontend together
 make test               # back-test + front-test
 make lint               # back-lint + front-lint
 make ai                 # Open Claude Code with Sonnet and an Opus advisor
+make ai-test            # Offline orchestration checks
+make ai-test-cli        # Claude Code with synthetic responses on loopback
 make ai-setup           # Install or repair the optional AI tooling (inside the container)
 ```
 
@@ -258,6 +260,20 @@ For another stdio client, use command `sh` and arguments `["/workspaces/.devcont
 
 **Disable** by disconnecting the client, running `claude mcp remove --scope local ruflo` if registered there, then writing `off` to the profile and running `make ruflo-status`. Cached binaries and memory survive. New calls are blocked. To start fresh, back up any needed decisions, stop the project and remove only its verified `ruflo_data` volume. Avoid blanket volume deletion.
 
+### Native agent orchestration
+
+Start `make ai` and use `/orchestrate auto <task>` for complex work.
+Small tasks stay direct. Ruflo can remain off. The main session coordinates
+up to two writers in isolated worktrees, reviews each diff and runs the
+combined checks. Resolve shared contracts before splitting ownership.
+Use `pipeline` for dependencies, `compare` for competing hypotheses and
+explicit `mesh` or `hierarchical` for read-only coordination.
+
+See [orchestration examples and limits](.claude/docs/orchestration.md)
+for the optional `/orchestrated-run` workflow, test commands and recovery.
+Use `make ai-test` for offline checks or `make ai-test-cli` for a runtime
+check with synthetic responses. Neither needs provider credentials.
+
 ### Context, costs and review
 
 The diagram is an example delegation plan. The developer or client controls model choice and execution. Roles depend on the available subscription. Keep a single owner for each file.
@@ -265,14 +281,15 @@ The diagram is an example delegation plan. The developer or client controls mode
 ```mermaid
 flowchart TD
     D["Developer"] --> P["Plan with the primary model or Opus"]
-    P --> R["Optional Ruflo routing"]
+    P -.-> R["Optional Ruflo routing"]
     R <--> M[("Project memory")]
-    R --> E["Explore with Haiku"]
-    R --> A["Go API with Sonnet"]
-    R --> B["React UI with Sonnet"]
-    E --> V["Code, UI and security reviewers"]
-    A --> V
-    B --> V
+    P --> E["Explore with Haiku"]
+    P --> A["Go API with Sonnet"]
+    P --> B["React UI with Sonnet"]
+    E --> I["Inspect and integrate owned changes"]
+    I --> V["Code, UI and security reviewers"]
+    A --> I
+    B --> I
     V --> F["Primary model verifies tests and diff"]
     P -->|Small change| F
 ```
@@ -304,6 +321,7 @@ For an upgrade, stop clients, back up the state, review release notes, change `v
 | Task | Entry point | Expected result |
 | --- | --- | --- |
 | Initialize or ship | `/bootstrap-project`, `/deploy` | One-time project wiring or an explicitly approved release |
+| Coordinate independent work | `/orchestrate workers`, `/orchestrate pipeline` | Verified handoffs, reviewed worktrees and integrated checks |
 | Implement or diagnose | `/implement-feature`, `/fix-issue` | Scoped change with acceptance checks or a reproduced bug and regression check |
 | Strengthen coverage | `/add-tests`, `/add-mock` | Focused examples and a controllable Go port implementation |
 | Configure or inspect dependencies | `/add-config`, `/audit-deps` | Validated settings and examples, or a dependency report |
@@ -322,12 +340,13 @@ For an upgrade, stop clients, back up the state, review release notes, change `v
 | `.claude/rules/typescript/*.md` | TypeScript, frontend tooling and dependencies | Same, for `frontend/` TypeScript and config files |
 | `.claude/rules/react/*.md` | Components, hooks, state and forms; API integration; accessibility, responsiveness, visual consistency and SEO; frontend tests | Same, for `frontend/src/` files |
 | `.claude/docs/*.md` | References: gobox catalog, API and persistence patterns, backend ↔ frontend integration, React patterns, UI guidelines (internal vs public) | Only when a rule or skill points to them |
-| `.claude/skills/*/SKILL.md` | Procedures: `/implement-feature`, `/validate`, `/handoff`, `/bootstrap-project`, `/deploy` | Description always (except the user-only `/bootstrap-project`, `/handoff` and `/deploy`); body when invoked |
+| `.claude/skills/*/SKILL.md` | Procedures: `/orchestrate`, `/implement-feature`, `/validate`, `/handoff`, `/bootstrap-project`, `/deploy` | Description always (except the user-only `/bootstrap-project`, `/handoff` and `/deploy`); body when invoked |
 | `.claude/commands/*.md` | User shortcuts: `/fix-issue`, `/review-changes`, `/add-tests`, `/add-mock`, `/add-config`, `/audit-deps`, `/add-component`, `/connect-endpoint`, `/review-ui` (list in `CLAUDE.md`) | Only when you type them |
-| `.claude/agents/*.md` | `Explore` for file searches, `code-reviewer`, `security-auditor` and `ui-reviewer` for read-only reviews | When delegated to |
+| `.claude/workflows/orchestrated-run.js` | Bounded worker, review, comparison and investigation dispatch | On explicit request in a compatible CLI |
+| `.claude/agents/*.md` | `go-implementer` and `react-implementer` for isolated edits, `evidence-analyst`, `peer-analyst`, `domain-lead` for investigations, `Explore` for file searches, `code-reviewer`, `security-auditor` and `ui-reviewer` for read-only reviews | When delegated to |
 | `.claude/hooks/validate-bash.sh` | `PreToolUse` guard for Bash commands | On every Bash tool call |
 | `.claude/hooks/check-edited-file.sh` | `PostToolUse` check of the file just written: ESLint (errors only) for `frontend/**/*.ts(x)`, `gofmt -l` for `backend/**/*.go`. Never modifies files; no type check, build or tests | After each Edit/Write |
-| `.claude/settings.json` | Shared permissions, hook registration, MCP approval | Every session |
+| `.claude/settings.json` | Worktree base, shared permissions, hook registration, MCP approval | Every session |
 | `.claude/settings.local.json` | Your personal overrides (gitignored) | Every session, if present |
 
 **Why `AGENTS.md` lives at the repository root.** The root is where agents look for it (Codex, Cursor, Copilot, Gemini and others read `./AGENTS.md`). Claude Code reads `AGENTS.md` on its own only when no `CLAUDE.md` exists. Here `CLAUDE.md` imports it with `@AGENTS.md`, so both share one source and no rule is duplicated.

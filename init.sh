@@ -311,7 +311,7 @@ else
 fi
 
 echo "Optional Ruflo: minimal (memory), balanced (+ routing, 4 agents), advanced (8 agents)."
-echo "Choose balanced if you need orchestration. Off skips installation."
+echo "Balanced adds routing. Native agent orchestration also works with Ruflo off."
 RUFLO_PROFILE=$(ask_choice "Ruflo profile" "off minimal balanced advanced" "$(cat .devcontainer/ruflo.profile)")
 printf '%s\n' "$RUFLO_PROFILE" > .devcontainer/ruflo.profile
 

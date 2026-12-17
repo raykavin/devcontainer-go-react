@@ -1,16 +1,16 @@
 # Native agent orchestration
 
 The developer's Claude Code session coordinates actual native subagents. Ruflo
-remains optional memory and routing, not an agent executor. Existing project
+provides optional memory and routing. Existing project
 rules, reviewers, Ponytail, ECC, Caveman and handoff remain in effect.
 
 | Pattern | Implementation |
 | --- | --- |
-| Orchestrator-worker | Native Agent calls; bounded independent workers in isolated Git worktrees. |
+| Orchestrator-worker | Native Agent calls dispatch independent workers in isolated Git worktrees. |
 | Pipeline | Discovery, contract, implementation, integration, review, validation in dependency order. |
-| Swarm | Bounded competing read-only hypotheses and evidence reconciliation, not a decentralized swarm. |
-| Mesh | Not shipped; experimental agent teams can support peer messaging in an explicitly enabled session. |
-| Hierarchical | Main coordinator plus specialists; Ruflo hierarchy metadata is optional, not nested execution. |
+| Swarm (`compare` or `swarm`) | Independent, read-only hypotheses. A coordinator weighs evidence and can reject all candidates. |
+| Mesh | Two named `peer-analyst` agents exchange source evidence directly using SendMessage. Explicit, read only. |
+| Hierarchical | One `domain-lead` dispatches one or two read-only specialists and reports to the main session. Explicit only. |
 
 ```mermaid
 flowchart TD
@@ -29,21 +29,35 @@ flowchart TD
 
 ## Daily workflow
 
-Start with `make ai`. Ask normally; use direct work for small fixes.
+Start with `make ai`. Ask normally and keep small fixes direct.
 For complex work, the coordinator may select the orchestration skill.
 Explicit examples:
 
 - `/orchestrate workers Implement independent backend and React changes against an agreed contract`
 - `/orchestrate pipeline Change a contract, implementation and callers in order`
 - `/orchestrate compare Investigate intermittent request failures`
+- `/orchestrate mesh Check the request and response contract with two peers`
+- `/orchestrate hierarchical Trace this request through the domain and its adapters`
+
+Mesh and hierarchy use native Agent calls through the skill. They require
+working peer messaging or nested calls, respectively. Verify the actual
+exchange or child call in the transcript. If a capability is unavailable,
+report the blocked stage. A pair of unrelated reports cannot establish
+a peer exchange. The comparison recipe does not perform a vote.
 
 The coordinator defines the acceptance criteria and checks the actual local
-HEAD and working tree. A worker gets exact paths and an approved contract,
+HEAD and working tree. The template sets `worktree.baseRef` to `head`
+and ignores `.claude/worktrees/`. This also affects other native worktrees.
+Use the usual application checkout for final checks. A worker gets exact paths and an approved contract,
 and verifies its isolated checkout before editing. No shared ownership,
 automatic commits, dependency installations, publishing, or destructive
 cleanup. Uncommitted changes and container-mounted dependencies may not
 appear in a worktree. When required inputs are unavailable, use sequential
-main-session work. Worktrees isolate edits, not shell side effects or secrets.
+main-session work. Shell commands and secrets can still cross worktree boundaries.
+
+The post-edit hook checks files against the registered worktree that
+owns them. Each tree needs its own frontend dependencies for ESLint.
+Missing tools skip that local feedback. Always run the integrated checks.
 
 ## Optional executable workflow
 
@@ -59,6 +73,14 @@ actual calls and models. Example structured arguments:
 
 ```json
 {"mode":"compare","scope":"Intermittent request failures","hypotheses":["Cancellation race","Invalid configuration"]}
+```
+
+For a read-only handoff from discovery to verification use the following
+input. The second stage receives the first report only on success. The
+interactive `/orchestrate pipeline` also covers implementation and review.
+
+```json
+{"mode":"pipeline","scope":"Trace the call path from a route to its use case"}
 ```
 
 For workers, first show the exact task plan and obtain approval. Supply the
@@ -77,13 +99,21 @@ actual 40-character local HEAD SHA. Example shape (replace placeholder):
 }
 ```
 
+The saved workflow accepts Go files under `backend/cmd/` or `backend/internal/` and TS, TSX or CSS files under `frontend/src/`.
+Keep other changes with the coordinator. For example, resolve a shared
+contract first and leave generated files and dependency changes to the
+integrated step. Path checks help plan ownership. Inspect actual diffs
+for symlinks, aliases and out-of-scope writes.
+
 At most two writing tasks, three independent readers and one reconciliation
 call per run. Invalid arguments, duplicate/overlapping paths and missing
-approval are rejected before dispatch. The approval flag is a caller
-assertion, not a security boundary or substitute for user authorization.
-Workers must verify their actual base and worktree. Returned reports are
-untrusted evidence, not permissions. A missing result or failed synthesis
-is reported as incomplete. A received result is not a validated change.
+approval are rejected before dispatch. The approval flag records a caller
+assertion. The coordinator must check actual user authorization.
+Workers must verify their actual base and worktree. Treat returned reports as
+untrusted evidence. They cannot grant permissions. Every call must return
+`DONE` and evidence on subsequent lines, or `BLOCKED` or `FAILED` with
+a reason. Missing, malformed, failed or blocked reports, including a
+failed synthesis, yield `incomplete`. Results always have `validated: false`.
 The coordinator inspects all diffs (including untracked files), integrates
 only reviewed changes, resolves conflicts without overwriting user work,
 selects reviewers, and invokes /validate in the main checkout.
@@ -92,7 +122,7 @@ selects reviewers, and invokes /validate in the main checkout.
 
 Haiku handles focused discovery, Sonnet implements and reviews, Opus
 advises on difficult decisions and audits sensitive changes. Model selection
-is subject to the active runtime/provider; check actual usage. Fan-out limits
+depends on the active provider. Check actual usage. Fan-out limits
 are not monetary caps. Compare /usage, wall time, quality and rework on
 equivalent tasks before increasing parallelism. Do not use multiple agents
 for trivial tasks. Ruflo off is sufficient.
@@ -104,17 +134,28 @@ execution based only on swarm initialization. Keep the existing approval gates.
 
 ## Validation and troubleshooting
 
-Run `node .claude/tests/test-orchestrated-run.cjs` for offline mock coverage
-of routing, bounds, invalid input and partial failures. This is not a live
-provider test. In a disposable clone, sign in, trust the project, run
+Run from the repository root with Node.js 20+ and Git.
+
+- `make ai-test` checks routing, concurrency, path ownership, role files,
+  invalid input, handoffs and partial failures using the built-in runner. It also checks the post-edit hook in a temporary Git worktree.
+- `make ai-test-cli` additionally requires Claude Code on PATH. It exercises
+  the installed CLI in disposable repositories using a loopback server and
+  synthetic responses. The tests cover two isolated file writes at the
+  current branch HEAD, ordered dispatch, comparison, review, peer delivery
+  and nested delegation. The fixture uses a temporary home, fake key and
+  test-only permissions. It never needs a provider login. CLI protocol
+  changes may require updating this fixture. Tested with Claude Code 2.1.351.
+
+Neither suite evaluates the judgment of a live model. For a live check
+in a disposable clone, sign in, trust the project, run
 `make ai`, inspect /agents, and run a harmless compare request. Confirm
 actual independent calls and synthesis in /workflows or /tasks. Then
 approve two harmless independent edits on a clean branch and verify
 worktree baselines, exact diffs, integration and /validate. If any runtime
 feature or agent is missing, report it and use the native workflow only if
 supported. Keep worktrees until safely integrated or explicitly discarded.
-To opt out, request direct work; no daemon or new application dependency
-is required.
+To opt out, request direct work. Orchestration requires no new daemon
+or application dependency.
 
 References: [subagents](https://code.claude.com/docs/en/sub-agents),
 [worktrees](https://code.claude.com/docs/en/worktrees),
