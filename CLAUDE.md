@@ -117,6 +117,9 @@ directly and disclose that limitation. Never claim a review ran if it did not.
   `domain-lead` make at most two foreground calls per session and lead ID
   to `Explore` or `evidence-analyst`. Never retry a refused delegation.
   Calls from the main session are unaffected.
+- With `AI_PREPARE_REACT_WORKTREE=1`, the React pre-edit hook prepares the
+  linked tree from its committed frontend lockfile. Keep this developer
+  choice unchanged. Report a blocked install and preserve the worktree.
 - `PostToolUse` hook `.claude/hooks/check-edited-file.sh` checks only the
   file you just wrote: ESLint (errors only, no `--fix`) for
   `frontend/**/*.ts(x)` and `gofmt -l` for `backend/**/*.go`. It never

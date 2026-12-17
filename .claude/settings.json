@@ -77,6 +77,16 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ \"$AI_PREPARE_REACT_WORKTREE\" = 1 ]; then node \"$CLAUDE_PROJECT_DIR/.claude/hooks/prepare-react-worktree.cjs\" || exit 2; fi",
+            "timeout": 150
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {

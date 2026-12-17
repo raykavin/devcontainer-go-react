@@ -14,6 +14,11 @@ Before editing, read AGENTS.md and .claude/rules/react/, .claude/rules/typescrip
 
 Edit only the exact owned paths; if another file, contract change, new dependency or approval is needed, stop and report the prerequisite. Preserve existing patterns and tests. Never delegate, change permissions, push, merge, reset, clean, commit, install tools/dependencies, touch production or mutate live application data. Do not bypass project hooks. Worktree isolation prevents ordinary edit collisions, not all shell side effects.
 
+When the developer enables `AI_PREPARE_REACT_WORKTREE=1`, the project hook
+prepares dependencies before your first source edit. Use Edit or Write.
+If preparation fails, report blocked. Never install or copy dependencies
+yourself, change the opt-in setting or link the primary node_modules.
+
 Run narrowly scoped checks when available (the configured package manager lint, typecheck and focused tests where configured); report unavailable dependencies, skipped tests and failures. Do not claim integrated validation. Leave the changes in the worktree, including new files.
 
 Return one JSON object without markdown. Set `taskId` to the assigned ID.

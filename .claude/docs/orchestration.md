@@ -66,7 +66,7 @@ HEAD and working tree. The template sets `worktree.baseRef` to `head`
 and ignores `.claude/worktrees/`. This also affects other native worktrees.
 Use the usual application checkout for final checks. A worker gets exact paths and an approved contract,
 and verifies its isolated checkout before editing. No shared ownership,
-automatic commits, dependency installations, publishing, or destructive
+automatic commits, worker-initiated installs, publishing, or destructive
 cleanup. Uncommitted changes and container-mounted dependencies may not
 appear in a worktree. When required inputs are unavailable, use sequential
 main-session work. Shell commands and secrets can still cross worktree boundaries.
@@ -74,6 +74,30 @@ main-session work. Shell commands and secrets can still cross worktree boundarie
 The post-edit hook checks files against the registered worktree that
 owns them. Each tree needs its own frontend dependencies for ESLint.
 Missing tools skip that local feedback. Always run the integrated checks.
+
+## React worktree preparation
+
+Start `AI_PREPARE_REACT_WORKTREE=1 make ai` to opt into automatic preparation
+for this session. Otherwise no install runs. The hook runs before Edit,
+Write or MultiEdit by `react-implementer` under a registered linked tree's
+`frontend/src/`. It ignores other agents. For manual use, run
+`make ai-prepare-react` at the root of a linked checkout.
+
+The helper requires a committed `frontend/package.json` and exactly one
+matching lockfile. It reads `PKG_MANAGER` from the environment or Compose.
+It uses `npm ci`, `pnpm install --frozen-lockfile` or
+`bun install --frozen-lockfile`, with lifecycle scripts disabled. This may
+contact the registry. The temporary install uses only the manifest and lock
+at the same directory depth as `frontend/`. Projects requiring local
+workspace dependencies, install scripts or special configuration may need
+manual setup instead. The helper checks the ESLint, tsc and Vite executables
+and moves the new node_modules into place only on success. Existing tools
+are checked in place. No primary checkout, existing dependency tree or
+lockfile is replaced.
+
+A missing tool, invalid lockfile, redirected directory or failed install
+blocks the edit. Report it to the coordinator. Use a fresh tree or the main
+session for checks if needed. The integrated checks still run separately.
 
 ## Optional executable workflow
 

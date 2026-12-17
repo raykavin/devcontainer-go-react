@@ -298,6 +298,14 @@ the current commit, assigns exact files to `go-implementer` and `react-implement
 inspects the worktrees before integration. Uncommitted inputs stay in
 the main session. The coordinator runs the combined checks there.
 
+For automatic React preparation, commit the frontend manifest and matching
+lockfile, then start `AI_PREPARE_REACT_WORKTREE=1 make ai`. Leave the flag unset
+to disable automatic installs. To prepare one linked tree manually, open
+its root and run `make ai-prepare-react`. The helper checks ESLint, TypeScript
+and Vite. If a tree has an incomplete installation, keep its changes and
+use a fresh tree or finish in the main checkout. See the
+[preparation guide](.claude/docs/orchestration.md#react-worktree-preparation).
+
 Check each JSON handoff against the actual worktree, including untracked
 files. In `/orchestrated-run`, inspect `reason` on rejected reports and
 `summaryReason` on rejected synthesis. Keep successful siblings and resolve
