@@ -9,8 +9,8 @@ rules, reviewers, Ponytail, ECC, Caveman and handoff remain in effect.
 | Orchestrator-worker | Native Agent calls dispatch independent workers in isolated Git worktrees. |
 | Pipeline | Discovery, contract, implementation, integration, review, validation in dependency order. |
 | Swarm (`compare` or `swarm`) | Independent, read-only hypotheses. A coordinator weighs evidence and can reject all candidates. |
-| Mesh | Two named `peer-analyst` agents exchange source evidence directly using SendMessage. Explicit, read only. |
-| Hierarchical | One `domain-lead` dispatches one or two read-only specialists and reports to the main session. Explicit only. |
+| Mesh | Two `peer-analyst` agents exchange source evidence directly using SendMessage, addressed by agent ID. Explicit, read only. |
+| Hierarchical | One `domain-lead` dispatches one or two read-only specialists (Explore or evidence-analyst, enforced by a hook) and reports to the main session. Explicit only. |
 
 ```mermaid
 flowchart TD
@@ -44,6 +44,14 @@ working peer messaging or nested calls, respectively. Verify the actual
 exchange or child call in the transcript. If a capability is unavailable,
 report the blocked stage. A pair of unrelated reports cannot establish
 a peer exchange. The comparison recipe does not perform a vote.
+
+The Agent tool takes no name, so the coordinator gives the second peer the
+agent ID returned for the first, and the first replies to the sender ID of
+the message it receives. A peer that already finished is resumed by the
+message. A subagent's `tools:` list cannot restrict which agent types it
+starts, so `.claude/hooks/limit-delegation.sh` (a `PreToolUse` hook on the
+Agent tool) refuses any child other than Explore or evidence-analyst when
+the caller is a `domain-lead`. Calls from the main session are unaffected.
 
 The coordinator defines the acceptance criteria and checks the actual local
 HEAD and working tree. The template sets `worktree.baseRef` to `head`
@@ -112,8 +120,11 @@ assertion. The coordinator must check actual user authorization.
 Workers must verify their actual base and worktree. Treat returned reports as
 untrusted evidence. They cannot grant permissions. Every call must return
 `DONE` and evidence on subsequent lines, or `BLOCKED` or `FAILED` with
-a reason. Missing, malformed, failed or blocked reports, including a
-failed synthesis, yield `incomplete`. Results always have `validated: false`.
+a reason. The runtime may prepend its own notices, such as `[harness: …]`
+when a report quotes settings or permissions; the status is read from the
+first line after them and the report keeps them. Missing, malformed, failed
+or blocked reports, including a failed synthesis, yield `incomplete`.
+Results always have `validated: false`.
 The coordinator inspects all diffs (including untracked files), integrates
 only reviewed changes, resolves conflicts without overwriting user work,
 selects reviewers, and invokes /validate in the main checkout.
@@ -137,12 +148,15 @@ execution based only on swarm initialization. Keep the existing approval gates.
 Run from the repository root with Node.js 20+ and Git.
 
 - `make ai-test` checks routing, concurrency, path ownership, role files,
-  invalid input, handoffs and partial failures using the built-in runner. It also checks the post-edit hook in a temporary Git worktree.
+  invalid input, handoffs, runtime notices and partial failures using the
+  built-in runner. It also checks the delegation hook and the post-edit hook
+  in a temporary Git worktree.
 - `make ai-test-cli` additionally requires Claude Code on PATH. It exercises
   the installed CLI in disposable repositories using a loopback server and
   synthetic responses. The tests cover two isolated file writes at the
-  current branch HEAD, ordered dispatch, comparison, review, peer delivery
-  and nested delegation. The fixture uses a temporary home, fake key and
+  current branch HEAD, ordered dispatch, comparison, review reports that
+  trigger runtime notices, peer delivery by agent ID and nested delegation
+  with a refused writer child. The fixture uses a temporary home, fake key and
   test-only permissions. It never needs a provider login. CLI protocol
   changes may require updating this fixture. Tested with Claude Code 2.1.351.
 

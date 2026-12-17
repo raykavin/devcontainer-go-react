@@ -110,6 +110,9 @@ directly and disclose that limitation. Never claim a review ran if it did not.
   deleting the Go, Node or Claude caches or `.git`, and printing local
   secret files. When a command is blocked, do not look for a workaround;
   explain why the command was needed and let the user decide.
+- `PreToolUse` hook `.claude/hooks/limit-delegation.sh` lets a
+  `domain-lead` start only `Explore` or `evidence-analyst` children.
+  Calls from the main session are unaffected.
 - `PostToolUse` hook `.claude/hooks/check-edited-file.sh` checks only the
   file you just wrote: ESLint (errors only, no `--fix`) for
   `frontend/**/*.ts(x)` and `gofmt -l` for `backend/**/*.go`. It never
