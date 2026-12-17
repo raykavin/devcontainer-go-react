@@ -20,16 +20,21 @@ Use `auto` unless a pattern is requested. For `swarm` use the bounded
 the next. Stop dependent steps on missing, rejected or failed inputs.
 Reserve the following two read-only modes for explicit requests.
 
-- **mesh** — Start two named `peer-analyst` agents using Agent, giving
-  each the other name, a distinct question and a shared contract. Start
-  the receiving peer first, then ask the second to send its evidence
-  directly. Collect one exchange via SendMessage, including any resumed
+- **mesh** — Start two `peer-analyst` agents using Agent, each with a
+  distinct question and a shared contract. The Agent tool takes no name:
+  peers are addressed by the agent ID returned at launch. Start the
+  receiving peer first, then give its agent ID to the second peer and ask
+  it to send its evidence directly; the receiver replies to the sender ID
+  of that message. A receiver that already finished is resumed by the
+  message. Collect one exchange via SendMessage, including any resumed
   peer result. Stop after one question and one reply. Without an actual
   peer message report the mode as blocked.
 - **hierarchical** — Give one foreground `domain-lead` a domain and a
   budget of one or two read-only children. Require the actual child
-  calls and evidence. The lead may delegate once per question. No other
-  project role may recurse. If nesting is unavailable report it.
+  calls and evidence. The lead may delegate once per question, only to
+  Explore or evidence-analyst; the project hook refuses other child
+  types. No other project role may recurse. If nesting is unavailable
+  report it.
 
 For both modes retain the task plan, review and reporting steps below.
 Never silently turn a read-only investigation into an implementation.

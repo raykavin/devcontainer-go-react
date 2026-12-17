@@ -56,18 +56,20 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
     const args = { mode, base, tasks, scope: 'fixture', approved: true, security: true, ui: react,
       hypotheses: ['race', 'stale config'] }
     const sent = new Set()
-    let peerReceived = false, childCalled = false
+    let peerReceived = false, childCalled = false, writerRefused = false, writerStarted = false
     function choose(request) {
       const messages = JSON.stringify(request.messages)
       const tools = request.tools.map(t => t.name)
+      // Only the main session's conversation contains the CLI prompt.
+      const main = messages.includes('fixture-request')
       const call = (id, name, input) => {
         sent.add(id)
         return { type: 'tool_use', id: 'toolu_' + id, name, input }
       }
-      if (messages.includes('fixture-request') && !sent.has('start')) {
+      if (main && !sent.has('start')) {
         if (mode === 'hierarchical' || mode === 'mesh') {
           return call('start', 'Agent', { subagent_type: mode === 'mesh' ? 'peer-analyst' : 'domain-lead',
-            prompt: 'fixture-receiver', description: 'Inspect fixture', name: 'left', run_in_background: mode === 'mesh' })
+            prompt: 'fixture-receiver', description: 'Inspect fixture', run_in_background: mode === 'mesh' })
         }
         return call('start', 'Workflow', { name: 'orchestrated-run', args })
       }
@@ -78,21 +80,38 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
         })
       }
       if (mode === 'hierarchical') {
-        if (messages.includes('fixture-receiver') && !tools.includes('Workflow') && tools.includes('Agent') && !sent.has('leaf'))
+        const lead = !main && messages.includes('fixture-receiver') && tools.includes('Agent')
+        // The lead first asks for a writer, which the delegation hook must refuse.
+        if (lead && !sent.has('writer'))
+          return call('writer', 'Agent', { subagent_type: react ? 'react-implementer' : 'go-implementer',
+            prompt: 'fixture-writer', description: 'Attempt a writer child' })
+        if (lead) {
+          const refusal = request.messages.flatMap(m => Array.isArray(m.content) ? m.content : [])
+            .find(c => c.type === 'tool_result' && c.tool_use_id === 'toolu_writer')
+          if (refusal?.is_error && JSON.stringify(refusal.content).includes('limit-delegation.sh')) writerRefused = true
+        }
+        if (lead && !sent.has('leaf'))
           return call('leaf', 'Agent', { subagent_type: 'evidence-analyst', prompt: 'fixture-leaf',
             description: 'Inspect source references', run_in_background: false })
+        if (messages.includes('fixture-writer') && tools.includes('Write')) writerStarted = true
         if (messages.includes('fixture-leaf') && tools.includes('Read') && !tools.includes('Agent')) childCalled = true
       }
       if (mode === 'mesh') {
-        if (messages.includes('fixture-request') && !sent.has('right'))
-          return call('right', 'Agent', { name: 'right', subagent_type: 'peer-analyst',
-            prompt: 'fixture-sender', description: 'Send peer evidence' })
-        if (tools.includes('SendMessage') && messages.includes('fixture-sender') && !sent.has('peer'))
-          return call('peer', 'SendMessage', { to: 'left', message: 'fixture-evidence', summary: 'Send bounded peer evidence' })
-        if (tools.includes('SendMessage') && messages.includes('fixture-receiver') && messages.includes('fixture-evidence'))
+        // Peers are addressed by the agent ID returned at launch; the Agent tool takes no name.
+        const receiver = messages.match(/agentId: ([\w-]+)/)?.[1]
+        if (main && receiver && !sent.has('right'))
+          return call('right', 'Agent', { subagent_type: 'peer-analyst',
+            prompt: 'fixture-sender to ' + receiver, description: 'Send peer evidence' })
+        const target = messages.match(/fixture-sender to ([\w-]+)/)?.[1]
+        if (!main && target && tools.includes('SendMessage') && !sent.has('peer'))
+          return call('peer', 'SendMessage', { to: target, message: 'fixture-evidence', summary: 'Send bounded peer evidence' })
+        if (!main && messages.includes('fixture-receiver') && messages.includes('fixture-evidence'))
           peerReceived = true
       }
-      return { type: 'text', text: 'DONE\nSynthetic report.' }
+      // Review reports quote permissions, which makes the runtime prepend a notice.
+      return { type: 'text', text: mode === 'review'
+        ? 'DONE\nChecked .claude/settings.json: "permissions": {"allow": ["Bash(go test *)"], "deny": ["Read(./.env)"]}.'
+        : 'DONE\nSynthetic report.' }
     }
     const server = createServer(async (req, res) => {
       if (!req.url.startsWith('/v1/messages')) return res.writeHead(404).end()
@@ -111,14 +130,20 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
       ANTHROPIC_API_KEY: 'synthetic-test-only', ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + server.address().port } })
     const events = stdout.trim().split('\n').map(line => JSON.parse(line))
     assert.ok(events.some(e => e.type === 'result' && e.subtype === 'success'))
-    if (mode === 'mesh') return assert.ok(peerReceived, 'named peer did not receive evidence')
-    if (mode === 'hierarchical') return assert.ok(childCalled, 'lead did not start a read-only child')
+    if (mode === 'mesh') return assert.ok(peerReceived, 'peer did not receive evidence from the other peer')
+    if (mode === 'hierarchical') {
+      assert.ok(writerRefused, 'delegation hook did not refuse the writer child')
+      assert.ok(!writerStarted, 'lead started a writer child')
+      return assert.ok(childCalled, 'lead did not start a read-only child')
+    }
     const end = events.find(e => e.subtype === 'task_notification' && e.status === 'completed')
     assert.ok(end, 'workflow did not complete')
     const { result, agentCount } = JSON.parse(fs.readFileSync(end.output_file, 'utf8'))
     assert.equal(result.status, 'results-received')
     assert.equal(result.validated, false)
     assert.equal(agentCount, { workers: 2, pipeline: 2, compare: 3, review: react ? 4 : 3 }[mode])
+    if (mode === 'review' && !result.results.some(r => r.report?.startsWith('[harness:')))
+      t.diagnostic('This CLI added no notice to the reports; the notice path was not exercised.')
     if (mode !== 'workers') return
     const trees = git('worktree', 'list', '--porcelain').split('\n')
       .filter(line => line.startsWith('worktree ')).slice(1).map(line => line.slice(9))

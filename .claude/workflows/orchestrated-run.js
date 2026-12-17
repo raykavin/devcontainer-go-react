@@ -29,7 +29,12 @@ async function dispatch(task) {
   try {
     const report = await agent(task.prompt + format, options)
     if (typeof report === 'string' && report.trim()) {
-      const [first, ...details] = report.trim().split(/\r?\n/)
+      // The runtime may prepend its own notices, such as "[harness: …]", when a report
+      // quotes settings or permissions. Skip them to read the status line only; the
+      // report keeps them so the coordinator still sees the warning.
+      const lines = report.trim().split(/\r?\n/)
+      while (lines.length && (!lines[0].trim() || /^\[harness:.*\]$/.test(lines[0].trim()))) lines.shift()
+      const [first = '', ...details] = lines
       const status = first.trim() === 'DONE' && details.join('').trim() ? 'received'
         : first.trim() === 'BLOCKED' ? 'blocked'
         : first.trim() === 'FAILED' ? 'failed' : 'malformed'

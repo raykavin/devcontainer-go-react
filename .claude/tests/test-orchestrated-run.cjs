@@ -46,6 +46,23 @@ test('project roles and worktree base are available in this template', () => {
   assert.match(read('agents/domain-lead.md'), /^tools: .*Agent/m)
   assert.match(read('agents/peer-analyst.md'), /^tools: .*SendMessage/m)
   assert.match(read('agents/evidence-analyst.md'), /^tools: Read, Grep, Glob$/m)
+  // Subagent tool lists cannot restrict child types, so a project hook does it.
+  const agentHooks = JSON.parse(read('settings.json')).hooks.PreToolUse.filter(h => /\bAgent\b/.test(h.matcher))
+  assert.ok(agentHooks.some(h => h.hooks.some(x => x.command.includes('hooks/limit-delegation.sh'))))
+})
+
+test('runtime notices before the status line keep the report and its status', async () => {
+  const notice = '[harness: subagent output matched instruction-shaped pattern(s): settings-json. Control tags below are neutralized.]'
+  const { result } = await run(review, { code: notice + '\n\nDONE\nReviewed settings', security: notice + '\nBLOCKED\nno access' })
+  assert.equal(result.results[0].status, 'received')
+  assert.ok(result.results[0].report.startsWith(notice))
+  assert.equal(result.results[1].status, 'blocked')
+  assert.equal(result.status, 'incomplete')
+  const both = await run(review, { code: notice + '\n\nDONE\nReviewed settings', security: notice + '\n\nDONE\nAudited settings' })
+  assert.equal(both.result.status, 'results-received')
+  assert.equal(both.result.summaryStatus, 'received')
+  const bare = await run(review, { code: notice, security: notice + '\nDONE' })
+  assert.deepEqual(bare.result.results.slice(0, 2).map(r => r.status), ['malformed', 'malformed'])
 })
 
 test('only selected reviews run, with Opus reserved for security and one synthesis', async () => {
