@@ -12,6 +12,13 @@ Work through the steps in order. Architecture and layer rules are in
 `AGENTS.md`; read the rule file of each area before editing it (table in
 `AGENTS.md`). Skip the backend or frontend steps the feature doesn't touch.
 
+In the main session, use `/orchestrate` when the user requests agent
+coordination or the feature has useful independent scopes. Keep these
+feature steps as the acceptance checklist for every delegated part. A
+worker follows only its assigned steps and never invokes orchestration;
+the main session owns integration, independent review and final validation.
+Keep small or tightly coupled changes direct.
+
 ## 1. Understand the expected behavior
 
 - Re-read the requirement. If an ambiguity would change the implementation
