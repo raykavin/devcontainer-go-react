@@ -25,6 +25,7 @@ help:
 	@echo "  test               Run all tests (backend + frontend)"
 	@echo "  lint               Run all linters (backend + frontend)"
 	@echo "  ai                 Start Claude Code with Sonnet and an Opus advisor"
+	@echo "  ai-prepare-react   Prepare frontend tools in this linked worktree"
 	@echo "  ai-test            Run offline orchestration tests (Node.js)"
 	@echo "  ai-test-cli        Exercise Claude Code with a simulated local provider"
 	@echo "  ai-setup           Install/repair optional AI tooling (inside the dev container)"
@@ -104,6 +105,10 @@ lint: back-lint front-lint
 .PHONY: ai
 ai:
 	@claude --model sonnet --advisor opus
+
+.PHONY: ai-prepare-react
+ai-prepare-react:
+	@PKG_MANAGER="$(PKG_MANAGER)" node .claude/hooks/prepare-react-worktree.cjs --here
 
 .PHONY: ai-test
 ai-test:

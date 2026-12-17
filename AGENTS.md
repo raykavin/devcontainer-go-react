@@ -166,6 +166,7 @@ configurator offline with `sh .devcontainer/test-frontend.sh`.
 | Both sides | `make dev` (API + Vite), `make lint`, `make test` |
 | Production images / push | `make back-build` · `make back-deploy` · `make front-build-image` (need Docker, i.e. run on the host) |
 | Start an AI session | `make ai` |
+| Prepare frontend tools in a linked Git worktree | `make ai-prepare-react` (optional, from the worktree root) |
 | Test agent orchestration offline | `make ai-test` (Node.js) |
 | Test agent runtime integration | `make ai-test-cli` (Node.js, Git, Claude Code, simulated provider) |
 | Repair AI tooling | `make ai-setup` |
