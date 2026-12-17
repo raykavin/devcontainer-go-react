@@ -25,6 +25,8 @@ help:
 	@echo "  test               Run all tests (backend + frontend)"
 	@echo "  lint               Run all linters (backend + frontend)"
 	@echo "  ai                 Start Claude Code with Sonnet and an Opus advisor"
+	@echo "  ai-test            Run offline orchestration tests (Node.js)"
+	@echo "  ai-test-cli        Exercise Claude Code with a simulated local provider"
 	@echo "  ai-setup           Install/repair optional AI tooling (inside the dev container)"
 
 .PHONY: back-run
@@ -102,6 +104,14 @@ lint: back-lint front-lint
 .PHONY: ai
 ai:
 	@claude --model sonnet --advisor opus
+
+.PHONY: ai-test
+ai-test:
+	@node --test .claude/tests/*.cjs
+
+.PHONY: ai-test-cli
+ai-test-cli:
+	@node --test .claude/tests/cli/smoke.cjs
 
 .PHONY: ai-setup
 ai-setup:

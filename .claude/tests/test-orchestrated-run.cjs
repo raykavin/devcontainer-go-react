@@ -1,62 +1,148 @@
-// Offline tests of the saved workflow. No credentials or paid calls.
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-const source = fs.readFileSync(path.join(__dirname, '../workflows/orchestrated-run.js'), 'utf8');
-const body = source.replace(/^export const meta = \{[\s\S]*?^\}\s*/m, '');
-const execute = new AsyncFunction('args', 'agent', 'parallel', body);
-const fullstack = fs.existsSync(path.join(__dirname, '../agents/react-implementer.md'));
-const base = 'a'.repeat(40);
-const file = fullstack ? 'backend/internal/a.go' : 'internal/a.go';
-const other = fullstack ? 'frontend/src/B.tsx' : 'internal/b.go';
-const task = (id, role, file) => ({id, role, task:'Implement owned file', paths:[file]});
-async function run(input, fail, throws) {
-  const calls = [];
-  let active=0, peak=0;
-  const result = await execute(input, async (_prompt, opts) => {
-    calls.push(opts);
-    active++; peak=Math.max(peak,active);
-    await Promise.resolve();
-    active--;
-    if(opts.label===fail) {
-      if(throws) throw Error('simulated provider failure');
-      return null;
-    }
-    return 'Evidence from '+opts.label;
-  }, async thunks => Promise.all(thunks.map(fn=>fn())));
-  return {result,calls,peak};
+// Node's built-in runner, without credentials, network calls or third-party packages.
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')
+const source = read('workflows/orchestrated-run.js')
+const body = source.replace(/^export const meta = \{[\s\S]*?^\}\s*/m, '')
+const AsyncFunction = (async () => {}).constructor
+const execute = new AsyncFunction('args', 'agent', 'parallel', body)
+const fullstack = fs.existsSync(path.join(__dirname, '../agents/react-implementer.md'))
+const base = 'a'.repeat(40)
+const file = fullstack ? 'backend/internal/a.go' : 'internal/a.go'
+const other = fullstack ? 'frontend/src/B.tsx' : 'internal/b.go'
+const task = (id, role, file) => ({ id, role, task: 'Implement owned file', paths: [file] })
+const first = task('a', 'go', file)
+const second = task('b', fullstack ? 'react' : 'go', other)
+const workers = { mode: 'workers', scope: 'feature', base, approved: true, tasks: [first, second] }
+const review = { mode: 'review', scope: 'current diff', security: true, ...(fullstack ? { ui: true } : {}) }
+const compare = { mode: 'compare', scope: 'bug', hypotheses: ['race', 'invalid input'] }
+const pipeline = { mode: 'pipeline', scope: 'inspect flow' }
+
+async function run(input, responses = {}, omit = -1) {
+  let active = 0, peak = 0
+  const calls = []
+  const result = await execute(input, async (prompt, opts) => {
+    calls.push({ ...opts, prompt })
+    active++
+    peak = Math.max(peak, active)
+    await Promise.resolve()
+    active--
+    const response = responses[opts.label]
+    if (response instanceof Error) throw response
+    return response === undefined ? 'DONE\nEvidence from ' + opts.label : response
+  }, thunks => Promise.all(thunks.map((fn, i) => i === omit ? null : fn())))
+  assert.equal(result.validated, false)
+  return { result, calls, peak }
 }
-(async () => {
-  const review = {mode:'review',scope:'current diff',security:true,...(fullstack?{ui:true}:{})};
-  const r=await run(review);
-  assert.equal(r.result.status,'results-received');
-  assert.equal(r.peak,fullstack?3:2);
-  assert.equal(r.calls.at(-1).label,'reconcile');
-  assert.equal(r.calls[1].model,'opus');
-  assert.equal(r.result.validated,false);
-  for(const throws of [false,true]){
-    const partial=await run(review,'security',throws);
-    assert.equal(partial.result.status,'incomplete');
-    assert.equal(partial.result.results[1].status,'missing');
-    const noSummary=await run(review,'reconcile',throws);
-    assert.equal(noSummary.result.status,'incomplete');
+
+test('project roles and worktree base are available in this template', () => {
+  assert.equal(JSON.parse(read('settings.json')).worktree.baseRef, 'head')
+  for (const name of ['go-implementer', ...(fullstack ? ['react-implementer'] : [])]) {
+    assert.match(read('agents/' + name + '.md'), /^isolation: worktree$/m)
+    assert.match(read('agents/' + name + '.md'), /^disallowedTools: Agent$/m)
   }
-  const comparison=await run({mode:'compare',scope:'bug',hypotheses:['race','invalid input']});
-  assert.equal(comparison.peak,2);
-  assert.equal(comparison.calls.length,3);
-  const workers={mode:'workers',scope:'feature',base,approved:true,tasks:[task('a','go',file),task('b',fullstack?'react':'go',other)]};
-  const w=await run(workers);
-  assert.equal(w.peak,2);
-  assert.equal(w.calls.length,2);
-  assert(w.calls.every(x=>x.isolation==='worktree'));
-  assert.equal(w.result.validated,false);
-  const failed=await run(workers,'b',true);
-  assert.equal(failed.result.status,'incomplete');
-  for (const bad of [undefined,{...workers,approved:false},{...workers,base:'main'},{...workers,tasks:[task('a','go',file),task('b','go',file)]},{...workers,tasks:[task('a','go','../secret')]},{...workers,tasks:[task('a','go','.env')]},{...workers,tasks:[...workers.tasks,task('c','go',file)]},{mode:'compare',scope:'bug',hypotheses:['same','same']}]) {
-    const b=await run(bad);
-    assert.equal(b.result.status,'invalid-input');
-    assert.equal(b.calls.length,0);
+  assert.match(read('agents/domain-lead.md'), /^tools: .*Agent/m)
+  assert.match(read('agents/peer-analyst.md'), /^tools: .*SendMessage/m)
+  assert.match(read('agents/evidence-analyst.md'), /^tools: Read, Grep, Glob$/m)
+})
+
+test('only selected reviews run, with Opus reserved for security and one synthesis', async () => {
+  const { result, calls, peak } = await run(review)
+  assert.equal(result.status, 'results-received')
+  assert.equal(peak, fullstack ? 3 : 2)
+  assert.deepEqual(calls.map(c => c.agentType), ['code-reviewer', 'security-auditor',
+    ...(fullstack ? ['ui-reviewer'] : []), 'evidence-analyst'])
+  assert.equal(calls[1].model, 'opus')
+  assert.equal(calls.at(-1).label, 'reconcile')
+  assert.equal(result.summaryStatus, 'received')
+  const minimal = await run({ ...review, security: false, ui: false })
+  assert.deepEqual(minimal.calls.map(c => c.label), ['code'])
+})
+
+test('competing hypotheses stay independent until reconciliation', async () => {
+  for (const mode of ['compare', 'swarm']) {
+    const { calls, peak, result } = await run({ ...compare, mode })
+    assert.equal(peak, 2)
+    assert.equal(calls.length, 3)
+    assert.equal(result.status, 'results-received')
+    assert.doesNotMatch(calls[0].prompt, /invalid input/)
+    assert.match(calls[2].prompt, /Evidence from hypothesis-2/)
   }
-  console.log('Orchestration workflow tests passed (offline mock).');
-})().catch(err=>{console.error(err);process.exitCode=1});
+})
+
+test('pipeline runs in order, passes the actual report and stops on a blocked prerequisite', async () => {
+  const { calls, peak } = await run(pipeline)
+  assert.equal(peak, 1)
+  assert.deepEqual(calls.map(c => c.model), ['haiku', 'sonnet'])
+  assert.match(calls[1].prompt, /Evidence from discover/)
+  const blocked = await run(pipeline, { discover: 'BLOCKED\nsource unavailable' })
+  assert.equal(blocked.calls.length, 1)
+  assert.equal(blocked.result.status, 'incomplete')
+})
+
+test('independent writers receive separate paths, the baseline and isolated worktrees', async () => {
+  const { calls, peak, result } = await run(workers)
+  assert.equal(peak, 2)
+  assert.equal(result.status, 'results-received')
+  assert.deepEqual(calls.map(c => c.agentType), ['go-implementer', second.role + '-implementer'])
+  calls.forEach((c, i) => {
+    assert.equal(c.isolation, 'worktree')
+    assert.ok(c.prompt.includes(base))
+    assert.ok(c.prompt.includes(workers.tasks[i].paths[0]))
+    assert.ok(!c.prompt.includes(workers.tasks[1 - i].paths[0]))
+  })
+})
+
+for (const [status, value] of [
+  ['blocked', 'BLOCKED\nwrong HEAD'], ['failed', 'FAILED\ncheck failed'],
+  ['missing', null], ['missing', new Error('provider failed')], ['missing', '  '],
+  ['malformed', 'DONE'], ['malformed', 'unknown status'],
+]) {
+  test('preserve good reports when a worker returns ' + String(value).split('\n')[0], async () => {
+    const { result } = await run(workers, { b: value })
+    assert.equal(result.status, 'incomplete')
+    assert.equal(result.results[0].status, 'received')
+    assert.equal(result.results[1].status, status)
+  })
+}
+
+test('missing runtime branch, reviewer or synthesis cannot pass', async () => {
+  assert.equal((await run(workers, {}, 1)).result.status, 'incomplete')
+  for (const label of ['security', 'reconcile']) {
+    for (const value of [null, new Error('provider failed'), 'BLOCKED\nmissing evidence']) {
+      const { result } = await run(review, { [label]: value })
+      assert.equal(result.status, 'incomplete')
+      assert.equal(result.results[0].status, 'received')
+    }
+  }
+})
+
+const invalid = {
+  'missing input': undefined, 'empty scope': { ...workers, scope: ' ' }, 'unknown mode': { mode: 'other', scope: 'x' },
+  'no approval': { ...workers, approved: false }, 'truthy approval': { ...workers, approved: 'true' },
+  'branch name': { ...workers, base: 'main' }, 'non-string SHA': { ...workers, base: [base] },
+  'no workers': { ...workers, tasks: [] }, 'three writers': { ...workers, tasks: [first, second, first] },
+  'duplicate IDs': { ...workers, tasks: [first, { ...second, id: first.id }] },
+  'same path': { ...workers, tasks: [first, task('b', 'go', file)] },
+  'case overlap': { ...workers, tasks: [first, task('b', 'go', file.replace('a.go', 'A.go'))] },
+  'nested path': { ...workers, tasks: [first, task('b', 'go', file + '/nested.go')] },
+  'invalid role': { ...workers, tasks: [task('a', 'react', file)] },
+  'no security choice': { ...review, security: undefined },
+  'wrong UI choice': { ...review, ui: fullstack ? undefined : true },
+  'equivalent hypotheses': { ...compare, hypotheses: ['Race', ' race '] },
+  'too few hypotheses': { ...compare, hypotheses: ['race'] },
+  'too many hypotheses': { ...compare, hypotheses: ['a', 'b', 'c', 'd'] },
+}
+for (const unsafe of ['../secret', '.env', '/etc/hosts', 'Makefile', 'frontend/src/A.tsx',
+  file + '/../other.go', file + '/.env.go', file + '/vendor/x.go', file + '/x.sh']) {
+  invalid['unsafe path ' + unsafe] = { ...workers, tasks: [first, task('b', 'go', unsafe)] }
+}
+for (const [reason, input] of Object.entries(invalid)) {
+  test('reject before any calls: ' + reason, async () => {
+    const { result, calls } = await run(input)
+    assert.equal(result.status, 'invalid-input')
+    assert.equal(calls.length, 0)
+  })
+}
