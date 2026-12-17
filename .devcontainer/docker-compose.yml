@@ -5,7 +5,9 @@ services:
     networks:
       - devnet
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # PostgreSQL 18+ images keep data in /var/lib/postgresql/<major>/docker
+      # and refuse to start with a mount at the old /var/lib/postgresql/data.
+      - postgres_data:/var/lib/postgresql
     environment:
       - TZ=America/Belem
       - POSTGRES_USER=postgres

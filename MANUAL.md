@@ -875,7 +875,7 @@ Named volumes survive rebuilds:
 | `node_modules` | `/workspaces/frontend/node_modules` | Frontend dependencies |
 | `pnpm_store` | `~/.local/share/pnpm/store` | pnpm package store |
 | `claude_code` | `/home/vscode/.claude` | Claude Code credentials, settings, history, plugins, skills |
-| `postgres_data` | Postgres service | Development database |
+| `postgres_data` | `/var/lib/postgresql` (Postgres service) | Development database, in a per-major-version subdirectory |
 
 - Sign out of Claude Code: `/logout` inside Claude Code.
 - Reinstall frontend dependencies in `frontend/` with `"$PKG_MANAGER" install`.
@@ -896,6 +896,7 @@ Named volumes survive rebuilds:
 | Changed `.env.local` but nothing changed | Run **Dev Containers: Rebuild Container**; env files are read when the container is created |
 | Port 3000, 8080 or 5432 already allocated | Another container from this template is running. Stop it or change the published port in `docker-compose.yml` |
 | Container name `postgres_dev` already in use | Another project from this template is running its database. Stop it, or rename the service's `container_name` |
+| `postgres_dev` keeps restarting and its log mentions `/var/lib/postgresql/data (unused mount/volume)` | The volume is mounted at the pre-18 path. Mount `postgres_data` at `/var/lib/postgresql`, as in the current `docker-compose.yml`. Data from an older major version is not upgraded automatically: dump it with the old image and restore it |
 | Frontend calls fail with CORS errors | Add the frontend origin to `cors.allowed_origins` in `backend/configs/api.yml`, or leave `VITE_API_BASE_URL` empty to go through the Vite proxy |
 | Mutating requests return 403 | Missing CSRF header: the API client must echo the `csrf_token` cookie in `X-CSRF-Token` (`.claude/docs/fullstack-integration.md`) |
 | Build log shows "AI tooling setup did not complete" or "AI tooling setup incomplete" | Usually network or proxy. Fix it and run `make ai-setup`; the rest of the container works (section 8) |
