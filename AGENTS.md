@@ -166,6 +166,8 @@ configurator offline with `sh .devcontainer/test-frontend.sh`.
 | Both sides | `make dev` (API + Vite), `make lint`, `make test` |
 | Production images / push | `make back-build` · `make back-deploy` · `make front-build-image` (need Docker, i.e. run on the host) |
 | Start an AI session | `make ai` |
+| Test agent orchestration offline | `make ai-test` (Node.js) |
+| Test agent runtime integration | `make ai-test-cli` (Node.js, Git, Claude Code, simulated provider) |
 | Repair AI tooling | `make ai-setup` |
 
 ## Conventions
@@ -247,6 +249,13 @@ stop and ask.
 **Before coding:** read `README.md`, look for an equivalent implementation
 in the repository (and in gobox for backend concerns), and identify which
 side and which layer the change belongs to.
+
+**Delegation:** Keep routine changes direct. For parallel work assign exact
+disjoint paths, check the baseline of each isolated checkout and inspect
+all changes before integrating. Hand off accepted results in dependency
+order. The coordinator remains responsible for combined validation. Run
+`make ai-test` when changing orchestration behavior and distinguish offline
+tests from provider calls.
 
 **Definition of done:**
 1. Backend changed: `go build ./...`, `go vet ./...`, `make back-lint` and

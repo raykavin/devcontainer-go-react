@@ -289,6 +289,25 @@ TypeScript and React rules for `frontend/`, shared rules for security and
 infrastructure files on both sides. You don't need to repeat the project's
 conventions in your prompts.
 
+### Coordinate a complex change
+
+Start `make ai`. Try `/orchestrate pipeline Trace the request flow and verify the contract`
+for dependent stages. Use `/orchestrate workers Implement the agreed API and React changes`
+after agreeing on the shared interfaces and tests. The coordinator checks
+the current commit, assigns exact files to `go-implementer` and `react-implementer` and
+inspects the worktrees before integration. Uncommitted inputs stay in
+the main session. The coordinator runs the combined checks there.
+
+Use `/orchestrate compare` or `swarm` for independent hypotheses. Request
+`mesh` for a direct peer exchange or `hierarchical` for one lead with
+specialists. These investigations are read only. Check `/tasks` or
+`/workflows` for actual runs. Ruflo remains optional.
+
+Run `make ai-test` for the offline suite and `make ai-test-cli` for the
+installed CLI with a local simulated provider. See the
+[orchestration guide](.claude/docs/orchestration.md) for structured
+inputs, costs and how to handle blocked or incomplete results.
+
 ### Start a Sonnet session with an Opus advisor
 
 From the project root inside the container, run `make ai`. It starts
@@ -341,7 +360,7 @@ Type `/` in Claude Code to list them.
 | Bootstrap the template | `/bootstrap-project` |
 | Build and push the images (on the host) | `/deploy` |
 
-Claude can also start `/implement-feature` and `/validate` on its own when a
+Claude can also start `/orchestrate`, `/implement-feature` and `/validate` on its own when a
 request matches them. The others run only when you type them. Details are in
 `CLAUDE.md`. With ECC installed, its commands show up in the same menu as
 `/ecc:<name>` (section 9).
