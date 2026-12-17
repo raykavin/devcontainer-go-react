@@ -16,28 +16,50 @@
 input="$(cat)"
 root="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 
-# Extract tool_input.file_path (jq, then node, then a plain pattern)
+# Resolve relative tool paths from the hook event, which may refer to a worker.
 file=""
 if command -v jq > /dev/null 2>&1; then
-  file="$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)"
+  file="$(printf '%s' "$input" | jq -r --arg root "$root" '
+    (.cwd // $root) as $cwd | .tool_input.file_path // empty |
+    if startswith("/") then . else $cwd + "/" + . end
+  ' 2>/dev/null)"
 elif command -v node > /dev/null 2>&1; then
-  file="$(printf '%s' "$input" | node -e '
+  file="$(printf '%s' "$input" | ROOT="$root" node -e '
     let s = ""
     process.stdin.on("data", (d) => (s += d)).on("end", () => {
-      try { process.stdout.write(JSON.parse(s).tool_input?.file_path ?? "") } catch {}
+      try {
+        const event = JSON.parse(s)
+        const path = event.tool_input?.file_path
+        if (path) process.stdout.write(require("path").resolve(event.cwd || process.env.ROOT, path))
+      } catch {}
     })' 2>/dev/null)"
 else
   file="$(printf '%s' "$input" | sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
 fi
 [ -n "$file" ] || exit 0
 
-# Path relative to the project root
-case "$file" in
-  "$root"/*) rel="${file#"$root"/}" ;;
-  /*) exit 0 ;;
-  *) rel="$file" ;;
-esac
-[ -f "$root/$rel" ] || exit 0
+# Only run tools from the project or one of its registered Git worktrees.
+# Resolve symlinks and traversal before comparing paths. Never run Git in
+# an arbitrary directory supplied by the hook event.
+case "$file" in /*) ;; *) file="$root/$file" ;; esac
+[ -f "$file" ] || exit 0
+file="$(realpath -e -- "$file" 2>/dev/null)" || exit 0
+root="$(realpath -e -- "$root" 2>/dev/null)" || exit 0
+tree="$(
+  { printf 'worktree %s\n' "$root"; git -C "$root" worktree list --porcelain 2>/dev/null; } |
+    while IFS= read -r record; do
+      case "$record" in
+        'worktree '*)
+          dir="${record#worktree }"
+          case "$file" in
+            "$dir"/frontend/* | "$dir"/backend/*) printf '%s\n' "$dir"; break ;;
+          esac ;;
+      esac
+    done
+)"
+[ -n "$tree" ] || exit 0
+root="$tree"
+rel="${file#"$root"/}"
 
 case "$rel" in
   */node_modules/* | frontend/dist/*) exit 0 ;;

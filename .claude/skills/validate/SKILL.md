@@ -45,6 +45,10 @@ when available; never let it weaken the project's validation requirements.
    installed) at mobile and desktop widths and check the changed states;
    otherwise report the visual check as not done.
 
+For orchestration changes also run `make ai-test` and, with Claude Code
+installed, `make ai-test-cli` in the repository root.
+Report those offline checks separately from authenticated model runs.
+
 ## Rules
 
 - A step that can't run (tool missing, dependencies not installed, no

@@ -8,6 +8,12 @@ disable-model-invocation: true
 
 Issue: $ARGUMENTS
 
+For an explicit orchestration request or independent diagnostic questions,
+the main session may use `/orchestrate swarm` for competing hypotheses or
+`/orchestrate pipeline` for dependent stages. Keep one implementation path
+after diagnosis, reuse the evidence below, and validate the integrated fix.
+Workers never invoke orchestration themselves. Small fixes stay direct.
+
 1. **Understand.** Restate the expected vs. actual behavior in one or two
    sentences. If the report is ambiguous about the expected behavior, ask
    before changing code.

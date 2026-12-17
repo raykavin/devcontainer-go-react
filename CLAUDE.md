@@ -22,6 +22,7 @@ Claude Code-specific guidance to this file.
 | Skill | When |
 | --- | --- |
 | `/implement-feature` | Adding or changing an endpoint, use case, entity, repository, integration, screen, component or the API calls between them. |
+| `/orchestrate [pattern] <task>` | Coordinate independent work, ordered handoffs or competing hypotheses. |
 | `/validate` | Before reporting any code change as done (checks the side(s) that changed). |
 | `/handoff [ler\\|focus]` | Save verified session state or read it in a fresh session. User-invoked only. |
 | `/bootstrap-project` | Turning a fresh clone of the template into a real project. User-invoked only. |
@@ -54,8 +55,17 @@ procedures that Claude should also pick up on its own belong in skills.
 
 ## Subagents (`.claude/agents/`)
 
-`make ai` runs Sonnet with Opus as its advisor. Keep implementation and
-validation in the main session. Consult the advisor for a difficult
+`make ai` runs Sonnet with Opus as its advisor. The main session owns
+integration and final validation. Keep simple changes direct. For useful
+independent work or explicit coordination use `/orchestrate`. Assign only
+disjoint approved paths to `go-implementer` and `react-implementer`
+in separate worktrees based on local HEAD. Verify actual worker paths and
+revisions before integration. Leave dependent edits in the main checkout
+when they need uncommitted inputs. Use `evidence-analyst` for independent
+hypotheses. Only explicit mesh and hierarchical requests use `peer-analyst`
+and `domain-lead`, respectively. See `.claude/docs/orchestration.md`.
+
+Consult the advisor for a difficult
 architecture or contract decision, a recurring error, or an unresolved risk
 before delivery.
 

@@ -16,4 +16,4 @@ Edit only the exact owned paths; if another file, contract change, new dependenc
 
 Run narrowly scoped checks when available (go test on affected packages, gofmt -l, and relevant lint); report unavailable dependencies, skipped tests and failures. Do not claim integrated validation. Leave the changes in the worktree, including new files.
 
-Return task ID, observed HEAD and worktree path, DONE/BLOCKED/FAILED, changed files (including untracked), a concise explanation, commands and actual results, contract assumptions and outstanding risks. Do not remove the worktree.
+Start with exactly DONE, BLOCKED or FAILED on its own line. Then return task ID, observed HEAD and worktree path, changed files (including untracked), a concise explanation, commands and actual results, contract assumptions and outstanding risks. Do not remove the worktree.
