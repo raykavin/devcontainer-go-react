@@ -345,7 +345,7 @@ For an upgrade, stop clients, back up the state, review release notes, change `v
 | `.claude/workflows/orchestrated-run.js` | Bounded worker, review, comparison and investigation dispatch | On explicit request in a compatible CLI |
 | `.claude/agents/*.md` | `go-implementer` and `react-implementer` for isolated edits, `evidence-analyst`, `peer-analyst`, `domain-lead` for investigations, `Explore` for file searches, `code-reviewer`, `security-auditor` and `ui-reviewer` for read-only reviews | When delegated to |
 | `.claude/hooks/validate-bash.sh` | `PreToolUse` guard for Bash commands | On every Bash tool call |
-| `.claude/hooks/limit-delegation.sh` | `PreToolUse` guard that lets a `domain-lead` start only `Explore` or `evidence-analyst` | On every Agent tool call |
+| `.claude/hooks/limit-delegation.sh` | Node.js guard allowing each `domain-lead` up to two foreground calls per session to `Explore` or `evidence-analyst` | On every Agent tool call |
 | `.claude/hooks/check-edited-file.sh` | `PostToolUse` check of the file just written: ESLint (errors only) for `frontend/**/*.ts(x)`, `gofmt -l` for `backend/**/*.go`. Never modifies files; no type check, build or tests | After each Edit/Write |
 | `.claude/settings.json` | Worktree base, shared permissions, hook registration, MCP approval | Every session |
 | `.claude/settings.local.json` | Your personal overrides (gitignored) | Every session, if present |

@@ -12,8 +12,8 @@ or two focused source questions within the parent's budget. Use foreground
 Agent calls to Explore or evidence-analyst only. Each child gets a task ID,
 paths and an evidence requirement. Never dispatch another lead, writer,
 peer, general-purpose agent or background task. The project hook
-`.claude/hooks/limit-delegation.sh` refuses any other child type; report
-a refusal as a blocker instead of working around it.
+`.claude/hooks/limit-delegation.sh` allows two foreground calls per lead and session,
+including calls that later fail. Report a refusal as a blocker. Do not retry.
 
 Collect actual child task results, model details when available, source references,
 contradictions and blockers. Return one consolidated report. If nesting is

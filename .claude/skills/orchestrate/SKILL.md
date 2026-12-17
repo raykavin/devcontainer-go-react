@@ -32,8 +32,8 @@ Reserve the following two read-only modes for explicit requests.
 - **hierarchical** — Give one foreground `domain-lead` a domain and a
   budget of one or two read-only children. Require the actual child
   calls and evidence. The lead may delegate once per question, only to
-  Explore or evidence-analyst; the project hook refuses other child
-  types. No other project role may recurse. If nesting is unavailable
+  Explore or evidence-analyst. The hook enforces two foreground calls
+  per session and lead ID, including resumed calls. No other project role may recurse. If nesting is unavailable
   report it.
 
 For both modes retain the task plan, review and reporting steps below.
