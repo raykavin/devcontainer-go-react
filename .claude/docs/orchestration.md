@@ -50,8 +50,16 @@ agent ID returned for the first, and the first replies to the sender ID of
 the message it receives. A peer that already finished is resumed by the
 message. A subagent's `tools:` list cannot restrict which agent types it
 starts, so `.claude/hooks/limit-delegation.sh` (a `PreToolUse` hook on the
-Agent tool) refuses any child other than Explore or evidence-analyst when
-the caller is a `domain-lead`. Calls from the main session are unaffected.
+Agent tool) limits each `domain-lead` to two foreground requests to Explore
+or evidence-analyst. The hook needs Node.js. It reserves one slot per
+admitted call, even when that child later fails. Rejected types and background
+requests consume no slots. The main coordinator has no such counter.
+
+The hook uses atomic directory creation in the OS temporary directory.
+Only a hash of the session and lead IDs and a slot number appear on disk.
+The same lead retains its budget on resume while that temporary state exists.
+Keep the same temporary directory throughout the session. Missing lead IDs
+or unavailable storage block delegation. Report the blocker to the parent.
 
 The coordinator defines the acceptance criteria and checks the actual local
 HEAD and working tree. The template sets `worktree.baseRef` to `head`

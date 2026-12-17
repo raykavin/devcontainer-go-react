@@ -373,7 +373,7 @@ relevant:
 | Hook | When | What it does |
 | --- | --- | --- |
 | `validate-bash.sh` | Before every Bash command | Blocks `--no-verify`, deleting the Go, Node, pnpm or Claude caches or `.git`, and printing local secret files |
-| `limit-delegation.sh` | Before every Agent call | Lets a `domain-lead` start only `Explore` or `evidence-analyst` children; calls from the main session are unaffected |
+| `limit-delegation.sh` | Before every Agent call | Limits each `domain-lead` to two foreground calls to `Explore` or `evidence-analyst` per session |
 | `check-edited-file.sh` | After each Edit/Write | Checks only the file just written: ESLint errors for `frontend/**/*.ts(x)` (skipped until `node_modules` exists), `gofmt -l` for `backend/**/*.go`. Reports problems back to Claude; never fixes or rewrites files, never runs the type checker, build or tests |
 
 Type checks, builds and tests run in `/validate`, not on every edit.
@@ -805,7 +805,7 @@ notes in `CLAUDE.md`. Everything else has a dedicated place:
 | A prompt shortcut | `.claude/commands/<name>.md` | `description`, `argument-hint`, `$ARGUMENTS` in the body; this repository marks commands `disable-model-invocation: true` |
 | A specialized reviewer or helper | `.claude/agents/<name>.md` | `name`, `description`, `tools`; read-only agents also set `disallowedTools: Write, Edit` |
 | A command that must never run | `.claude/hooks/validate-bash.sh` | Add a pattern and a `block` message; keep the list short |
-| Which agents a `domain-lead` may start | `.claude/hooks/limit-delegation.sh` | Keep the allowed list read-only; update `.claude/tests/test-limit-delegation.cjs` |
+| How a `domain-lead` may delegate | `.claude/hooks/limit-delegation.cjs` | Keep the allowed list read-only; update `.claude/tests/test-limit-delegation.cjs` |
 | A per-file check after edits | `.claude/hooks/check-edited-file.sh` | Only fast, read-only checks on the edited file, using tools the project already has; no `--fix`, builds or tests |
 | A shared permission | `.claude/settings.json` | `allow`, `ask` or `deny` rules |
 | A new optional add-on | `.devcontainer/setup-ai.sh` (`ADDONS_KNOWN` and the install `case`), `init.sh` (groups and descriptions), README and this manual | Use the add-on's official install method, user scope, and a check that skips it when already present |
