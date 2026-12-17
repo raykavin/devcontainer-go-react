@@ -495,7 +495,7 @@ selection after resuming. Ponytail, Caveman and ECC remain optional.
 | Behavior | Examples |
 | --- | --- |
 | Runs without asking | `go build/vet/test`, `golangci-lint`, `make back-test/back-lint/back-swagger/front-lint/front-typecheck/front-build/lint/test`, `pnpm run lint/typecheck/build`, `pnpm list/why/outdated`, read-only Git |
-| Asks first | `git push`, `git reset --hard`, `git clean`, `make back-build/back-deploy/front-build-image` |
+| Asks first | `git push`, `git reset --hard`, `git clean`, `make back-build/back-deploy/front-build-image`, and write options of the commands above: `go env -w/-u`, `gofmt -w`, `go build -o`, `go test` output and profile files, `--fix` for golangci-lint and ESLint, `git diff/log/show --output` |
 | Denied | Reading `.devcontainer/.env.local`, `backend/configs/api.yml`, root `.env*`, `frontend/.env`, `.env.local`, `.env.*.local` |
 | Blocked by the hook | `--no-verify`, deleting `/go/bin`, `/go/pkg`, `node_modules`, the pnpm store, `~/.claude` or `.git`, printing secret files |
 

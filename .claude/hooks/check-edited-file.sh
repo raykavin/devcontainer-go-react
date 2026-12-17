@@ -82,7 +82,7 @@ case "$rel" in
       exit 2
     fi
     if [ -n "$out" ]; then
-      echo "$rel is not gofmt-formatted. Format it: gofmt -w $rel" >&2
+      echo "$rel is not gofmt-formatted. Run gofmt -w $rel (it asks for approval) or fix the formatting with Edit." >&2
       exit 2
     fi
     ;;

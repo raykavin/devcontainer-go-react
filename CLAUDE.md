@@ -103,7 +103,10 @@ directly and disclose that limitation. Never claim a review ran if it did not.
 - Pre-approved: Go build/vet/test, golangci-lint, frontend lint, typecheck
   and build scripts, `make back-test|back-lint|back-swagger|front-lint|front-typecheck|front-build|lint|test`,
   read-only Git and package listings. Asks first: `git push`,
-  `git reset --hard`, `git clean`, `make back-build|back-deploy|front-build-image`.
+  `git reset --hard`, `git clean`, `make back-build|back-deploy|front-build-image`,
+  and the write options of pre-approved commands (`go env -w|-u`,
+  `gofmt -w`, `go build -o`, `go test` output files, `--fix` for
+  golangci-lint and ESLint, `git diff|log|show --output`).
   Denied: reading `.devcontainer/.env.local`, `backend/configs/api.yml`,
   root `.env*` files and `frontend/.env` / `.env.local` / `.env.*.local`.
 - `PreToolUse` hook `.claude/hooks/validate-bash.sh` blocks `--no-verify`,

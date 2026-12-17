@@ -45,7 +45,21 @@
       "Bash(git clean *)",
       "Bash(make back-build *)",
       "Bash(make back-deploy *)",
-      "Bash(make front-build-image *)"
+      "Bash(make front-build-image *)",
+      "Bash(go env *-w*)",
+      "Bash(go env *-u*)",
+      "Bash(gofmt *-w*)",
+      "Bash(go build *-o*)",
+      "Bash(go test *-o*)",
+      "Bash(go test *profile*)",
+      "Bash(go test *-trace*)",
+      "Bash(golangci-lint run *--fix*)",
+      "Bash(pnpm exec eslint *--fix*)",
+      "Bash(pnpm run lint *--fix*)",
+      "Bash(npm run lint *--fix*)",
+      "Bash(git diff *--output*)",
+      "Bash(git log *--output*)",
+      "Bash(git show *--output*)"
     ],
     "deny": [
       "Read(./.devcontainer/.env.local)",
