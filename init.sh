@@ -15,7 +15,7 @@
 #                                     Claude Code or ECC is enabled (if missing)
 #
 # Nothing is installed on the host: the AI tooling you select is installed
-# inside the container by .devcontainer/setup-ai.sh. Safe to re-run at any
+# inside the container by .devcontainer/setup/ai.sh. Safe to re-run at any
 # time; current values are offered as defaults.
 #
 # Usage:  ./init.sh
@@ -248,7 +248,7 @@ else
   [ "$CURRENT_MANAGER" != bun ] || CURRENT_MANAGER=pnpm
   PKG_MANAGER=$(ask_choice "Package manager" "pnpm npm" "$CURRENT_MANAGER")
 fi
-PKG_MANAGER="$PKG_MANAGER" sh .devcontainer/setup-frontend.sh --check
+PKG_MANAGER="$PKG_MANAGER" sh .devcontainer/setup/frontend.sh --check
 TIMEZONE=$(ask_match "Timezone" "$CUR_TZ" '^[A-Za-z0-9_+/-]+$' "e.g. America/Sao_Paulo")
 echo ""
 GIT_USERNAME=$(ask "Git user.name"                   "$(env_get GIT_CONFIG_DEV_USERNAME)")
@@ -299,7 +299,7 @@ if [ "$AI_CLAUDE" = "true" ] || [ "$AI_ECC" = "true" ]; then
 
   if [ "$NODE_VERSION" = "20" ] && [ -n "$AI_ADDONS" ] && [ "$AI_ADDONS" != "ponytail" ]; then
     echo "  [!] Skill add-ons are installed with the 'skills' installer, which needs Node.js 22.20+." >&2
-    echo "      With Node.js 20 they will be skipped (reported by setup-ai.sh); choose 22 or 24 to get them." >&2
+    echo "      With Node.js 20 they will be skipped (reported by make ai-setup); choose 22 or 24 to get them." >&2
   fi
   if [ "$AI_ECC" = "true" ] && has_any "$AI_ADDONS" seo-audit ai-seo web-design-guidelines anti-ui-slop ui-design; then
     echo "  Note: ECC also ships 'seo', accessibility and frontend design skills. They live under the" >&2

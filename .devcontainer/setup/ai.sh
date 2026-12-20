@@ -3,7 +3,7 @@
 # Optional AI tooling for the dev container (runs inside the container).
 #
 # Called by post-create.sh. Safe to re-run at any time:
-#   make ai-setup      (or)      sh .devcontainer/setup-ai.sh
+#   make ai-setup      (or)      sh .devcontainer/setup/ai.sh
 #
 # Driven by containerEnv in .devcontainer/devcontainer.json (set by init.sh):
 #   AI_INSTALL_CLAUDE=true  Claude Code CLI. The VS Code extension is listed

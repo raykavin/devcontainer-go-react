@@ -9,7 +9,7 @@ case "${PKG_MANAGER:-}" in
   *) echo "Set PKG_MANAGER to pnpm, npm or bun in docker-compose.yml." >&2; exit 1 ;;
 esac
 
-cd "$(dirname "$0")/../frontend"
+cd "$(dirname "$0")/../../frontend"
 for file in pnpm-lock.yaml package-lock.json bun.lock bun.lockb yarn.lock npm-shrinkwrap.json; do
   if [ -f "$file" ] && [ "$file" != "$lock" ]; then
     echo "Found frontend/$file but $PKG_MANAGER expects $lock. Select the matching manager or migrate the lockfile first." >&2

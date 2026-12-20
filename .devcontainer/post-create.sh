@@ -39,10 +39,10 @@ if git show-ref --verify --quiet "refs/heads/$GIT_INIT_DEFAULT_BRANCH"; then
 fi
 
 if [ -n "$GO_PRIVATE_PROXY_HOST" ] && [ -n "$GO_PRIVATE_PROXY_PORT" ] && [ -n "$GIT_CONFIG_DEV_USERNAME" ] && [ -n "$GIT_CONFIG_TOKEN" ]; then
-  log "Go private proxy env vars detected, running proxy-setup.sh"
-  sh "$WORKSPACE/.devcontainer/proxy-setup.sh"
+  log "Go private proxy env vars detected, running setup/proxy.sh"
+  sh "$WORKSPACE/.devcontainer/setup/proxy.sh"
 else
-  info "Go private proxy env vars not set, skipping proxy-setup.sh"
+  info "Go private proxy env vars not set, skipping setup/proxy.sh"
 fi
 
 # node_modules, the pnpm store and the Claude Code state are named volumes,
@@ -52,7 +52,7 @@ sh "$WORKSPACE/.devcontainer/post-start.sh"
 
 # Optional AI tooling (Claude Code CLI, ECC, add-ons). Never fails the container setup.
 log "Setting up optional AI tooling"
-sh "$WORKSPACE/.devcontainer/setup-ai.sh" \
+sh "$WORKSPACE/.devcontainer/setup/ai.sh" \
   || info "AI tooling setup incomplete (see messages above). Retry with: make ai-setup"
 
 log "Setting up backend (Go)"
@@ -103,7 +103,7 @@ golangci-lint version
 log "Running initial backend lint"
 golangci-lint run || true
 
-sh "$WORKSPACE/.devcontainer/setup-frontend.sh"
+sh "$WORKSPACE/.devcontainer/setup/frontend.sh"
 
 log "Linking fish configuration"
 mkdir -p "$HOME/.config/fish/conf.d"

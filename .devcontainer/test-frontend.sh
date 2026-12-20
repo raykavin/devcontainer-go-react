@@ -8,7 +8,9 @@ mkdir -p "$tmp/.devcontainer" "$tmp/frontend" "$tmp/bin"
 cp Makefile "$tmp/"
 cp -R .devcontainer/init "$tmp/.devcontainer/"
 cp .devcontainer/.env.example .devcontainer/devcontainer.json .devcontainer/docker-compose.yml \
-   .devcontainer/ruflo.profile .devcontainer/setup-frontend.sh "$tmp/.devcontainer/"
+   .devcontainer/ruflo.profile "$tmp/.devcontainer/"
+mkdir -p "$tmp/.devcontainer/setup"
+cp .devcontainer/setup/frontend.sh "$tmp/.devcontainer/setup/"
 cp frontend/package.json "$tmp/frontend/"
 cd "$tmp"
 export PATH="$tmp/bin:$PATH"
@@ -66,7 +68,7 @@ printf '%s\n' '#!/bin/sh' 'echo "$*" >> ../bun-calls' > bin/bun
 printf '%s\n' '#!/bin/sh' 'exit 1' > bin/node
 cp bin/node bin/npx
 chmod +x bin/bun bin/node bin/npx
-PKG_MANAGER=bun sh .devcontainer/setup-frontend.sh >output
+PKG_MANAGER=bun sh .devcontainer/setup/frontend.sh >output
 grep -Fxq 'install' bun-calls
 grep -Fxq 'run tsc --version' bun-calls
 grep -Fxq 'run lint' bun-calls
@@ -79,7 +81,7 @@ echo original > frontend/pnpm-lock.yaml
 if printf 'bun\n' | make init-frontend >output 2>&1; then exit 1; fi
 grep -Fq 'frontend/pnpm-lock.yaml' output
 check pnpm 24
-if PKG_MANAGER=bun sh .devcontainer/setup-frontend.sh --check 2>/dev/null; then exit 1; fi
+if PKG_MANAGER=bun sh .devcontainer/setup/frontend.sh --check 2>/dev/null; then exit 1; fi
 test "$(cat frontend/pnpm-lock.yaml)" = original
 test ! -e frontend/bun.lock
 touch frontend/bun.lock

@@ -27,7 +27,7 @@ else
   [ "$CURRENT_MANAGER" != bun ] || CURRENT_MANAGER=pnpm
   PKG_MANAGER=$(ask_choice "Package manager" "pnpm npm" "$CURRENT_MANAGER")
 fi
-PKG_MANAGER="$PKG_MANAGER" sh .devcontainer/setup-frontend.sh --check
+PKG_MANAGER="$PKG_MANAGER" sh .devcontainer/setup/frontend.sh --check
 
 log "Updating $COMPOSE_FILE"
 compose_set NODE_VERSION "$NODE_VERSION"

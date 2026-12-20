@@ -142,7 +142,7 @@ front-build:
 
 .PHONY: front-build-image
 front-build-image:
-	@PKG_MANAGER="$(PKG_MANAGER)" sh .devcontainer/setup-frontend.sh --check-build
+	@PKG_MANAGER="$(PKG_MANAGER)" sh .devcontainer/setup/frontend.sh --check-build
 	@docker build -f frontend/Dockerfile \
 		--build-arg PKG_MANAGER=$(PKG_MANAGER) \
 		--build-arg PROJECT_NAME=$(PROJECT_NAME) \
@@ -178,7 +178,7 @@ ai-test-cli:
 
 .PHONY: ai-setup
 ai-setup:
-	@sh .devcontainer/setup-ai.sh
+	@sh .devcontainer/setup/ai.sh
 
 .PHONY: ruflo-setup ruflo-status
 ruflo-setup:

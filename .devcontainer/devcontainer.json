@@ -14,7 +14,7 @@
         // Keeps ~/.claude.json (onboarding, trusted folders, MCP approvals)
         // inside the persistent claude_code volume mounted at ~/.claude
         "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
-        // Optional AI tooling installed by .devcontainer/setup-ai.sh.
+        // Optional AI tooling installed by .devcontainer/setup/ai.sh.
         // Managed by init.sh; accepted values: "true" or "false"
         "AI_INSTALL_CLAUDE": "true",
         "AI_INSTALL_ECC": "false",
