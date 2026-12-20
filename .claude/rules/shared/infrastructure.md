@@ -9,7 +9,6 @@ paths:
   - "backend/.golangci.yml"
   - ".github/**"
   - ".gitlab-ci.yml"
-  - "init.sh"
   - ".vscode/**"
 ---
 
