@@ -16,9 +16,9 @@ Provide one consistent environment where an AI agent (or you) can build, run, te
 
 Start with [installation](#how-to-use), then follow the [daily workflow](#daily-workflow). [Ruflo](#optional-ruflo-profiles) is independent of the [agent configuration](#ai-agents).
 
-**Required on the host** — Git, a POSIX shell, Docker with Compose v2 and, for the editor workflow, VS Code with Dev Containers. Use a distinct project name and directory per checkout. Verify the remote before first start because post-create can update `origin`. Review `docker compose -f .devcontainer/docker-compose.yml config --quiet` after configuration. Run application commands inside the container.
+**Required on the host** — Git, `make`, a POSIX shell, Docker with Compose v2 and, for the editor workflow, VS Code with Dev Containers. Use a distinct project name and directory per checkout. Verify the remote before first start because `make setup` can update `origin`. Review `docker compose -f .devcontainer/docker-compose.yml config --quiet` after configuration. Run application commands inside the container.
 
-**Core development tools** — the Debian Trixie Go image provides the compiler and module tooling. Git tracks changes, Make standardizes checks and fish is the interactive shell. Post-create resolves modules with `go mod tidy`. The Go language server (`gopls`) provides navigation and diagnostics, `goimports` manages imports, Delve (`dlv`) debugs, Staticcheck detects defects and `golangci-lint` runs the lint suite. These are development tools. Application imports use gobox for shared infrastructure such as configuration, logging, database and HTTP adapters. Inspect the resolved direct and transitive versions with `go list -m all` in the module directory after setup.
+**Core development tools** — the Debian Trixie Go image provides the compiler and module tooling. Git tracks changes, Make standardizes checks and fish is the interactive shell. `make setup-go` resolves modules with `go mod tidy`. The Go language server (`gopls`) provides navigation and diagnostics, `goimports` manages imports, Delve (`dlv`) debugs, Staticcheck detects defects and `golangci-lint` runs the lint suite. These are development tools. Application imports use gobox for shared infrastructure such as configuration, logging, database and HTTP adapters. Inspect the resolved direct and transitive versions with `go list -m all` in the module directory after setup.
 
 **Optional AI tools** — the initial prompt selects Claude Code and several add-ons by default. For a lean setup answer `n` to Claude and ECC and select `off` for Ruflo. For Claude alone answer `y`, `n`, `none`, `off`. No model subscription is required to build the app. On an existing container, rebuild after flag changes. Use `make ai-setup` to retry the current Claude selections.
 
@@ -28,8 +28,8 @@ Start with [installation](#how-to-use), then follow the [daily workflow](#daily-
 
 ```mermaid
 flowchart TD
-    H["Host setup"] --> C["Compose workspace"]
-    C --> S["Post-create"]
+    H["make init on the host"] --> C["Compose workspace"]
+    C --> S["make setup in the container"]
     S --> D["Development tools"]
     S -->|Opt in| R["Ruflo CLI"]
     R --> V[("Project volume")]
@@ -41,7 +41,7 @@ flowchart TD
 ## Project Layout
 
 ```
-.devcontainer/          Development container: compose, Dockerfile, lifecycle scripts, .env.example
+.devcontainer/          Development container: compose, Dockerfile, init/ (host steps), setup/ (container steps), .env.example
 .claude/                Claude Code configuration: rules, skills, commands, subagents, hooks, settings, references
 backend/                Go module (API on :3000), configs/*.example.yml, scripts/sh, production Dockerfile
 frontend/               React + TypeScript (Vite on :8080), production Dockerfile (nginx)
@@ -50,8 +50,7 @@ AGENTS.md               Shared instructions for every AI coding agent (backend, 
 CLAUDE.md               Claude Code entry point (imports AGENTS.md)
 CLAUDE.local.example.md Template for personal Claude instructions (CLAUDE.local.md, gitignored)
 .mcp.example.json       MCP server examples (gopls, GitHub, Context7); none is active by default
-Makefile                Task entry point for both sides
-init.sh                 Interactive configurator (runs on the host)
+Makefile                Task entry point for both sides, including make init (host) and make setup (container)
 ```
 
 The Vite dev server proxies `/api` to the Go backend on `:3000` (see `frontend/vite.config.ts`), and the backend's example config allows the `http://localhost:8080` origin, so the frontend can call the API either through the proxy or directly.
@@ -70,23 +69,25 @@ cd my-project
 ### 2. Configure
 
 ```sh
-./init.sh
+make init
 ```
 
-Runs on the host and needs only POSIX `sh`. Each question shows a default (press Enter to accept):
+Runs on the host and needs only `make` and POSIX `sh`. It replaces the former `./init.sh` and runs one step per concern ([Initialization and setup](#initialization-and-setup)). Each question shows a default (press Enter to accept):
 
 ```
-Project name [my-app]:
-Go version (1.27/1.26) [1.27]:
-Frontend runtime (node/bun) [node]:
-Node.js version (24/22/20) [24]:
-Package manager (pnpm/npm) [pnpm]:
-Timezone [America/Belem]:
-Git user.name / user.email / origin URL / initial branch
-Install the Claude Code extension for VS Code? (y/n) [y]:
-Install ECC? (y/n) [n]:
-Add-ons (names or groups separated by spaces, 'all' or 'none') [ponytail grill-me caveman agent-browser find-skills web-design-guidelines]:
-Ruflo profile (off/minimal/balanced/advanced) [off]:
+== Project ==     Project name [my-app]:
+                  Go version (1.27/1.26) [1.27]:
+                  Timezone [America/Belem]:
+== Frontend ==    Frontend runtime (node/bun) [node]:
+                  Node.js version (24/22/20) [24]:
+                  Package manager (pnpm/npm) [pnpm]:
+== Git ==         Git user.name / user.email / origin URL / initial branch
+== AI tooling ==  Install the Claude Code extension for VS Code? (y/n) [y]:
+                  Install ECC? (y/n) [n]:
+                  Add-ons (names or groups separated by spaces, 'all' or 'none') [ponytail grill-me caveman agent-browser find-skills web-design-guidelines]:
+== Ruflo ==       Ruflo profile (off/minimal/balanced/advanced) [off]:
+
+Open VS Code in the dev container now? (y/n) [y]:
 ```
 
 Choose `node` to select a Node.js version and either pnpm or npm. Choose `bun` to skip both questions. Bun runs the frontend tools through [bunfig.toml](frontend/bunfig.toml). The dev container keeps Node.js 24 for optional tooling such as Ruflo and Claude Code add-ons.
@@ -97,38 +98,40 @@ Choose `node` to select a Node.js version and either pnpm or npm. Choose `bun` t
 | Node.js | `npm` | `frontend/package-lock.json` | `npm ci` |
 | Bun | `bun` | `frontend/bun.lock` | `bun install --frozen-lockfile` |
 
-The choice applies to the project. Keep one lockfile. If the lockfile belongs to a different manager, setup stops before installing frontend dependencies. See [changing the runtime](MANUAL.md#changing-the-frontend-runtime) for existing projects.
+The choice applies to the project. Keep one lockfile. If the lockfile belongs to a different manager, `make init-frontend` refuses the choice and `make setup-frontend` stops before installing frontend dependencies. See [changing the runtime](MANUAL.md#changing-the-frontend-runtime) for existing projects.
 
 Where the answers go:
 
-| File | Content | Versioned |
-| --- | --- | --- |
-| `.devcontainer/.env.local` | Project name, timezone, Git identity/remote/branch, `VITE_API_BASE_URL`, tokens. Created from `.env.example` | No |
-| `.devcontainer/ruflo.profile` | Project profile for the optional CLI | Yes |
-| `.devcontainer/devcontainer.json` | Container name, AI tooling flags (`AI_INSTALL_CLAUDE`, `AI_INSTALL_ECC`, `AI_ADDONS`), Claude Code extension | Yes |
-| `.devcontainer/docker-compose.yml` | Workspace container name, Go and Node.js versions, `PKG_MANAGER` and timezone build args | Yes |
-| `CLAUDE.local.md` | Copied from `CLAUDE.local.example.md` when you enable Claude Code or ECC (only if missing) | No |
+| File | Content | Written by | Versioned |
+| --- | --- | --- | --- |
+| `.devcontainer/.env.local` | Project name, timezone, Git identity/remote/branch, `VITE_API_BASE_URL`, tokens. Created from `.env.example` | `make init-env`, `make init-project`, `make init-git` | No |
+| `.devcontainer/ruflo.profile` | Project profile for the optional CLI | `make init-ruflo` | Yes |
+| `.devcontainer/devcontainer.json` | Container name, AI tooling flags (`AI_INSTALL_CLAUDE`, `AI_INSTALL_ECC`, `AI_ADDONS`), Claude Code extension | `make init-project`, `make init-ai` | Yes |
+| `.devcontainer/docker-compose.yml` | Workspace container name, Go version and timezone; Node.js version and `PKG_MANAGER` build args | `make init-project`; `make init-frontend` | Yes |
+| `CLAUDE.local.md` | Copied from `CLAUDE.local.example.md` when you enable Claude Code or ECC (only if missing) | `make init-ai` | No |
 
-At the end it offers to delete itself and open VS Code directly inside the dev container (`code --folder-uri vscode-remote://dev-container+...`), so the build starts without the "Reopen in Container" click. Answer `n` to keep the script. It is idempotent and can be re-run at any time; then run "Dev Containers: Rebuild Container".
+Each step saves its answers when it finishes and offers the current values as defaults, so running `make init` again and pressing Enter changes nothing. To change one answer, run only its step, for example `make init-frontend`, then run "Dev Containers: Rebuild Container". At the end `make init` prints the configuration (`make init-summary`) and offers to open VS Code directly inside the dev container (`code --folder-uri vscode-remote://dev-container+...`), so the build starts without the "Reopen in Container" click; `make init-open` opens it without asking. The steps stay in the repository, so you and your teammates can re-run them later.
 
-**Teammates cloning a project created from this template** (where `init.sh` may be gone) create their personal file by hand:
+**Teammates cloning a project created from this template** create their personal file and set their own Git identity, without touching the versioned files:
 
 ```sh
-cp .devcontainer/.env.example .devcontainer/.env.local   # then edit it
+make init-git    # creates .devcontainer/.env.local (make init-env) and asks for the Git values
+# or by hand: cp .devcontainer/.env.example .devcontainer/.env.local, then edit it
 ```
 
 The container does not start without `.devcontainer/.env.local`.
 
 ### 3. First start
 
-`post-create.sh` runs automatically inside the container and:
+The dev container runs `make setup` once, when it is created (`postCreateCommand`). It runs these steps in order:
 
-1. Initializes (or validates) the Git repository and configures `user.name` / `user.email` / `origin`
-2. Sets up the private Go proxy if `GO_PRIVATE_PROXY_HOST` / `GO_PRIVATE_PROXY_PORT` / `GIT_CONFIG_TOKEN` are set
-3. Fixes the ownership of the named volumes and installs the AI tooling you selected (`setup-ai.sh`, see [AI tooling](#ai-tooling))
-4. Runs `go mod init $PROJECT_NAME` in `backend/` (if `go.mod` is absent), `go mod tidy` and installs Go tools (`gopls`, `goimports`, `dlv`, `staticcheck`, `golangci-lint`) with `GOTOOLCHAIN=auto`, so a tool that needs a newer Go downloads that toolchain into `/go/pkg` only to build itself
-5. Runs `.devcontainer/setup-frontend.sh` to check the lockfile, enable pnpm through Corepack when selected, install frontend dependencies and run ESLint
-6. Links the fish configuration and sets fish as the default shell
+1. `setup-git`: initializes (or validates) the Git repository, configures `user.name` / `user.email` / `origin` and switches to a local `develop` branch when one exists
+2. `setup-proxy`: sets up the private Go proxy if `GO_PRIVATE_PROXY_HOST` / `GO_PRIVATE_PROXY_PORT` / `GIT_CONFIG_TOKEN` are set; otherwise it skips itself
+3. `ai-setup`: fixes the ownership of the named volumes (`setup-volumes`) and installs the AI tooling you selected ([AI tooling](#ai-tooling)). Optional: a failure is reported and the setup goes on
+4. `ruflo-setup`: installs the selected [Ruflo profile](#optional-ruflo-profiles), or does nothing when it is `off`. Optional, like the AI tooling
+5. `setup-go`: runs `go mod init $PROJECT_NAME` in `backend/` (if `go.mod` is absent) and `go mod tidy`, and installs the Go tools (`gopls`, `goimports`, `dlv`, `staticcheck`, `golangci-lint`) that are missing from `/go/bin`, with `GOTOOLCHAIN=auto`, so a tool that needs a newer Go downloads that toolchain into `/go/pkg` only to build itself
+6. `setup-frontend`: checks the lockfile, enables pnpm through Corepack when selected, installs frontend dependencies and runs ESLint
+7. `setup-shell`: links the fish configuration and sets fish as the default shell (last, because it changes the login shell)
 
 ### 4. Steps that remain manual
 
@@ -140,7 +143,110 @@ The container does not start without `.devcontainer/.env.local`.
 
 ### Reuse in an existing project
 
-Copy `.devcontainer/`, `frontend/bunfig.toml` for Bun, `Makefile`, `AGENTS.md`, `CLAUDE.md`, `.claude/` and `.mcp.example.json` into any project that follows the `backend/` + `frontend/` layout, then adapt `AGENTS.md` (structure, commands, template status) and the `paths:` of the rules to that project. The post-create script skips every step whose result already exists (`.git`, `go.mod`, installed AI tooling). Details: [MANUAL.md, "Adapt the template to a new project"](MANUAL.md#11-adapt-the-template-to-a-new-project).
+Copy `.devcontainer/`, `frontend/bunfig.toml` for Bun, `Makefile`, `AGENTS.md`, `CLAUDE.md`, `.claude/` and `.mcp.example.json` into any project that follows the `backend/` + `frontend/` layout, then adapt `AGENTS.md` (structure, commands, template status) and the `paths:` of the rules to that project. `make setup` skips every step whose result already exists (`.git`, `go.mod`, Go tools, installed AI tooling). Details: [MANUAL.md, "Adapt the template to a new project"](MANUAL.md#11-adapt-the-template-to-a-new-project).
+
+## Initialization and setup
+
+Initialization has two phases, both driven by the `Makefile`. The Makefile only orders the steps and declares their dependencies; each step is a short script that does one job and can also run alone (`sh .devcontainer/init/git.sh`).
+
+| Phase | Runs | Entry point | Scripts | Job |
+| --- | --- | --- | --- | --- |
+| Init | On the host, before the first build | `make init` | `.devcontainer/init/` | Asks the configuration questions and writes the files under `.devcontainer/`. Installs nothing |
+| Setup | Inside the dev container, once per new container | `make setup` (`postCreateCommand`) | `.devcontainer/setup/` | Applies that configuration: Git, private proxy, AI tooling, Ruflo, Go module and tools, frontend dependencies, shell |
+
+```
+.devcontainer/
+  init/            Host steps (POSIX sh, sed, grep, od, mktemp)
+    lib.sh           Helpers sourced by every step: prompts, .env.local, devcontainer.json and Compose edits
+    env.sh           Creates .env.local from .env.example when it is missing
+    project.sh       Project name, Go version, timezone
+    frontend.sh      Frontend runtime: Node.js version and pnpm or npm, or Bun; refuses a mismatched lockfile
+    git.sh           Git identity, origin URL, initial branch
+    ai.sh            Claude Code, ECC, add-ons, CLAUDE.local.md
+    ruflo.sh         Ruflo profile
+    summary.sh       Prints the current configuration and the manual steps left
+    open.sh          Opens VS Code inside the dev container
+  setup/           Container steps
+    git.sh           Repository, identity, origin, develop branch
+    proxy.sh         Private Go module proxy (skips itself when not configured)
+    ai.sh            Claude Code CLI, ECC and add-ons
+    go.sh            backend/go.mod and the Go development tools
+    frontend.sh      Frontend dependencies; --check and --check-build inspect lockfiles on the host
+    shell.sh         fish configuration and login shell
+  post-start.sh    Ownership of the named volumes (every start, and make setup-volumes)
+  ruflo.sh         Ruflo wrapper: setup, status, mcp, memory and routing
+  test-init.sh     Offline checks for the init steps
+  test-frontend.sh Offline checks for the frontend selection and lockfiles
+```
+
+### Targets and dependencies
+
+| Target | Runs on | Kind | Depends on | Writes or installs |
+| --- | --- | --- | --- | --- |
+| `init` | Host | Entry point | `init-project`, `init-frontend`, `init-git`, `init-ai`, `init-ruflo`, then the summary and the open question | Everything below |
+| `init-env` | Host | Required | — | `.devcontainer/.env.local`, only when missing |
+| `init-project` | Host | Required | `init-env` | `PROJECT_NAME`, `TZ`; workspace container name; `GO_VERSION`, `TZ` build args |
+| `init-frontend` | Host | Required | — | `NODE_VERSION`, `PKG_MANAGER` build args |
+| `init-git` | Host | Required | `init-env` | `GIT_CONFIG_DEV_USERNAME`, `GIT_CONFIG_DEV_EMAIL`, `GIT_REPO_ADDRESS`, `GIT_INIT_DEFAULT_BRANCH` |
+| `init-ai` | Host | Optional choice (answer `n`, `n` for none) | Reads the Node.js version from `init-frontend` | `AI_INSTALL_CLAUDE`, `AI_INSTALL_ECC`, `AI_ADDONS`, extension line; `CLAUDE.local.md` |
+| `init-ruflo` | Host | Optional choice (`off` by default) | — | `.devcontainer/ruflo.profile` |
+| `init-summary` | Host | Information | — | Nothing |
+| `init-open` | Host | Convenience | An existing `.env.local` | Nothing; opens VS Code |
+| `setup` | Container | Entry point | The steps below, in this order | Everything below |
+| `setup-git` | Container | Required | — | Repository, global Git identity and `safe.directory`, `origin` |
+| `setup-proxy` | Container | Optional (skips itself) | — | nginx, certificate, `/etc/hosts`, Git URL rewrite, `GOPRIVATE` |
+| `setup-volumes` | Container | Required | — | Ownership of `~/.claude`, the pnpm store and `frontend/node_modules` |
+| `ai-setup` | Container | Optional (never fails `setup`) | `setup-volumes` | Claude Code CLI, ECC, add-ons |
+| `ruflo-setup` | Container | Optional (never fails `setup`) | — | Ruflo CLI, for an enabled profile |
+| `setup-go` | Container | Required | — | `backend/go.mod`/`go.sum`, Go tools in `/go/bin` |
+| `setup-frontend` | Container | Required | `setup-volumes` | pnpm through Corepack, `frontend/node_modules` |
+| `setup-shell` | Container | Required, last | — | fish configuration link, login shell |
+
+A failing required step stops `make setup`; VS Code then shows the error in the creation log. Fix the cause and run `make setup` (or only the failed step) in the container. The setup targets change global Git, shell and system settings, so they refuse to run outside a container.
+
+```mermaid
+flowchart TD
+    subgraph host["Host: make init"]
+        env["init-env"] --> project["init-project"]
+        env -.-> git["init-git"]
+        project --> front["init-frontend"]
+        front --> git
+        git --> ai["init-ai"]
+        ai --> rprofile["init-ruflo"]
+        rprofile --> summary["init-summary"]
+        summary --> open["init-open, after asking"]
+    end
+    open --> build["Dev container build"]
+    subgraph container["Container: make setup"]
+        sgit["setup-git"] --> proxy["setup-proxy, only when configured"]
+        proxy --> vol["setup-volumes"]
+        vol --> aisetup["ai-setup, optional"]
+        aisetup --> rsetup["ruflo-setup, optional"]
+        rsetup --> go["setup-go"]
+        go --> fsetup["setup-frontend"]
+        fsetup --> shell["setup-shell"]
+    end
+    build --> sgit
+```
+
+Solid arrows show the execution order; the dotted arrow is a declared dependency (`init-git` creates `.env.local` first when run alone).
+
+### Run a step alone
+
+```sh
+make init-frontend  # host: change the runtime or package manager, then rebuild the container
+make init-ai        # host: change the AI selection, then rebuild the container
+make init-ruflo     # host: change the Ruflo profile, then run make ruflo-setup in the container
+make init-summary   # host: show the current configuration
+make setup-go       # container: install Go tools missing from /go/bin
+make setup-frontend # container: install frontend dependencies again
+make setup-proxy    # container: re-apply the private proxy, e.g. after a container restart stops nginx
+make ai-setup       # container: retry failed AI installs; finished parts are skipped
+```
+
+Running a step again is safe. Init steps offer the current values as defaults, and each one edits only its own files. Setup steps skip what is already done: an existing repository, a configured `origin` and `safe.directory`, a proxy certificate that still matches, installed plugins and skills, Go tools built from the same package with a Go release at least as new as the image's, up-to-date frontend dependencies, and a login shell that is already fish. To update a Go tool, run `GOTOOLCHAIN=auto go install <package>@latest`. Run `sh .devcontainer/test-init.sh` and `sh .devcontainer/test-frontend.sh` from the repository root to check the init steps offline.
+
+To add a question, put it in the init step that owns the file it writes and cover it in `test-init.sh`. A new container step is a script in `.devcontainer/setup/` plus a `setup-<name>` target, called from `setup` at the position its dependencies require.
 
 ## Development vs Production
 
@@ -162,22 +268,24 @@ docker build -f frontend/Dockerfile --build-arg PKG_MANAGER=bun --build-arg VITE
 
 ## Makefile Targets
 
+`make help` lists them by group. The init and setup targets are described in [Initialization and setup](#initialization-and-setup).
+
 ```
-make ruflo-setup        # Install or verify the selected profile
-make ruflo-status       # Show profile and check CLI and SQLite availability
+make init               # Host: configure the template (make init-env|project|frontend|git|ai|ruflo|summary|open)
+make setup              # Container: apply the configuration (make setup-git|proxy|volumes|go|frontend|shell)
 make back-run           # Run the Go API (go run ./cmd/api; a placeholder until wired)
 make back-test          # Backend tests with the race detector
 make back-lint          # golangci-lint
 make back-swagger       # Generate Swagger docs
 make back-mocks         # Generate backend mocks with mockgen (MOCK_ARGS=...)
-make back-build         # Production backend image
-make back-deploy        # Push the backend image
+make back-build         # Production backend image (on the host)
+make back-deploy        # Push the backend image (on the host)
 make front-dev          # Vite dev server on :8080
 make front-lint         # ESLint
 make front-typecheck    # tsc -b
 make front-test         # Frontend tests (prints a notice until a test runner is added)
 make front-build        # Production frontend build (frontend/dist)
-make front-build-image  # Production frontend image
+make front-build-image  # Production frontend image (on the host)
 make dev                # Backend and frontend together
 make test               # back-test + front-test
 make lint               # back-lint + front-lint
@@ -185,6 +293,9 @@ make ai                 # Open Claude Code with Sonnet and an Opus advisor
 make ai-test            # Offline orchestration checks
 make ai-test-cli        # Claude Code with synthetic responses on loopback
 make ai-setup           # Install or repair the optional AI tooling (inside the container)
+make ai-prepare-react   # Prepare frontend tools in a linked Git worktree
+make ruflo-setup        # Install or verify the selected profile
+make ruflo-status       # Show profile and check CLI and SQLite availability
 ```
 
 `front-lint` and `front-test` fall back to a notice only when `package.json` has no such script; a failing script fails the target.
@@ -206,23 +317,23 @@ postgres_data  →  Postgres data of the dev database service
 
 ## Daily workflow
 
-1. Set `PROJECT_NAME`, `TZ`, `GIT_CONFIG_DEV_USERNAME`, `GIT_CONFIG_DEV_EMAIL`, `GIT_REPO_ADDRESS` and `GIT_INIT_DEFAULT_BRANCH` in `.devcontainer/.env.local`. Private modules behind the optional proxy also require `GO_PRIVATE_PROXY_HOST`, `GO_PRIVATE_PROXY_PORT` and `GIT_CONFIG_TOKEN`. Keep real settings out of Git. For React, choose the runtime in `./init.sh` and rebuild the container. Set `VITE_API_BASE_URL` to the public API origin or leave it empty for relative URLs. Never expose tokens through Vite.
+1. Set `PROJECT_NAME`, `TZ`, `GIT_CONFIG_DEV_USERNAME`, `GIT_CONFIG_DEV_EMAIL`, `GIT_REPO_ADDRESS` and `GIT_INIT_DEFAULT_BRANCH` in `.devcontainer/.env.local`. Private modules behind the optional proxy also require `GO_PRIVATE_PROXY_HOST`, `GO_PRIVATE_PROXY_PORT` and `GIT_CONFIG_TOKEN`. Keep real settings out of Git. For React, choose the runtime with `make init-frontend` and rebuild the container. Set `VITE_API_BASE_URL` to the public API origin or leave it empty for relative URLs. Never expose tokens through Vite.
 2. Read `AGENTS.md` and the rules for the affected paths. Use `/bootstrap-project` once for a new application. For example, ask `/implement-feature Add a paginated customer list with tests`. Agree on behavior and boundary types first.
 3. Wire the placeholder Go entry point before running `make dev` for both services. Exercise the API and browser loading, empty and error states. Run `make back-test`, `make back-lint`, `make front-lint`, `make front-typecheck` and `make front-build`. The starter has no frontend test script.
 4. Use `/validate` to gather evidence and `/review-changes` for a scoped report. The read-only `code-reviewer` checks contracts, maintainability and tests. Include `security-auditor` for sensitive data, permissions, queries or integrations. Use `ui-reviewer` for accessibility, interaction states and visual changes. The primary agent resolves findings and repeats affected checks. Use ECC or Ponytail only for a specific gap. Keep `/deploy` for an explicitly approved release.
 5. Before clearing a long session, invoke `/handoff`, inspect `handoff.md`, then use `/clear` and `/handoff ler`. Recheck files and Git history before acting on saved context.
 
-Run `sh .devcontainer/test-frontend.sh` from the template root to check the prompts, saved settings, Make commands and lockfile conflicts offline.
+Run `sh .devcontainer/test-frontend.sh` from the template root to check the frontend prompts, saved settings, Make commands and lockfile conflicts offline, and `sh .devcontainer/test-init.sh` for the other init steps.
 
 ### Troubleshooting the workspace
 
-- If startup stops before post-create, check `.env.local`, the image tag and published port conflicts. Inspect `docker compose -f .devcontainer/docker-compose.yml ps` on the host.
+- If startup stops before `make setup`, check `.env.local`, the image tag and published port conflicts. Inspect `docker compose -f .devcontainer/docker-compose.yml ps` on the host.
 - For missing Go modules, verify proxy credentials and run `go mod tidy` in the module. Review dependency changes. Reinstall the linter with a Go version at least as new as the module if it reports a toolchain mismatch.
 - If a plugin remains active after changing the selection, check the persisted user installation under `~/.claude`. Review the removal steps below. Keep project rules and credentials intact.
 
 ## Optional Ruflo profiles
 
-[Ruflo](https://github.com/ruvnet/ruflo) adds a local memory store and task routing. Skip it for ordinary edits. Select a profile in `./init.sh` or edit the single line in **`.devcontainer/ruflo.profile`**. This is a versioned project choice, independent of Claude and its add-ons. Inspect the diff before sharing it. A new clone defaults to the value committed by the project.
+[Ruflo](https://github.com/ruvnet/ruflo) adds a local memory store and task routing. Skip it for ordinary edits. Select a profile with `make init-ruflo` or edit the single line in **`.devcontainer/ruflo.profile`**. This is a versioned project choice, independent of Claude and its add-ons. Inspect the diff before sharing it. A new clone defaults to the value committed by the project.
 
 | Profile | Available through the wrapper | Good fit |
 | --- | --- | --- |
@@ -308,7 +419,7 @@ flowchart TD
 
 ### Installation, maintenance and recovery
 
-Ruflo installation during post-create is best effort. `make ruflo-setup` reports failures directly. Setup reuses Node from the image. Select 22 or 24 for Ruflo. The application can still use Node 20 with Ruflo off. The wrapper pins Ruflo **3.87.0**, skips general npm lifecycle scripts and rebuilds the selected native `better-sqlite3` binding. Transitive versions can vary on fresh installs. All enabled profiles use the same package set, which can occupy over 1 GB plus the npm cache. Minimal limits operations while retaining the full CLI.
+Ruflo installation during `make setup` is best effort. `make ruflo-setup` reports failures directly. Setup reuses Node from the image. Select 22 or 24 for Ruflo. The application can still use Node 20 with Ruflo off. The wrapper pins Ruflo **3.87.0**, skips general npm lifecycle scripts and rebuilds the selected native `better-sqlite3` binding. Transitive versions can vary on fresh installs. All enabled profiles use the same package set, which can occupy over 1 GB plus the npm cache. Minimal limits operations while retaining the full CLI.
 
 Compose scopes `ruflo_data` to its project. Use distinct Compose project names for unrelated checkouts. The volume at `~/.ruflo-project` holds the version/architecture/Node ABI specific CLI, private home and shared state. The wrapper runs there with a reduced environment and automatic daemon startup and updates disabled. This separates settings from the application. The process still has container user permissions. Semantic search can trigger a model download. Review network and data policies before enabling it.
 
@@ -365,29 +476,29 @@ Startup context stays small: only `CLAUDE.md`, `AGENTS.md` and your `CLAUDE.loca
 
 ### AI tooling
 
-`init.sh` asks whether to install Claude Code and ECC, then which add-ons to install (only when one of the two is enabled). Everything is installed **inside the container** by `.devcontainer/setup-ai.sh`; nothing is required on the host.
+`make init-ai` asks whether to install Claude Code and ECC, then which add-ons to install (only when one of the two is enabled). Everything is installed **inside the container** by `.devcontainer/setup/ai.sh` (`make ai-setup`, part of `make setup`); nothing is required on the host.
 
 | Choice | What happens |
 | --- | --- |
 | Claude Code = yes | `anthropic.claude-code` is enabled in `devcontainer.json` (VS Code installs it when the container is created) and the Claude Code CLI is installed with the [official native installer](https://code.claude.com/docs/en/setup) into `~/.local/bin`, linked to `/usr/local/bin/claude`. The extension bundles its own binary for the chat panel; the CLI adds `claude` to the terminal. |
 | ECC = yes | [ECC](https://github.com/affaan-m/ECC) is installed as a Claude Code plugin at user scope with the commands from its README: `claude plugin marketplace add affaan-m/ECC` and `claude plugin install ecc@ecc`. Needs the Claude Code CLI (installed automatically), Git and Node.js 18+. |
 | Add-ons | Each selected add-on is installed with its project's official method (table below). |
-| Both = no | The extension line is commented out, no add-on is offered and `setup-ai.sh` exits without installing anything. |
+| Both = no | The extension line is commented out, no add-on is offered and `make ai-setup` exits without installing anything. |
 
-**Node.js.** The dev container ships the chosen Node.js version (24 when using Bun). `setup-ai.sh` keeps that version. ECC and ponytail hooks need Node.js 18+, and the `skills` installer used by every skill add-on needs 22.20+. With Node.js 20, skill add-ons are skipped and reported; choose 22 or 24 to get them.
+**Node.js.** The dev container ships the chosen Node.js version (24 when using Bun). `make ai-setup` keeps that version. ECC and ponytail hooks need Node.js 18+, and the `skills` installer used by every skill add-on needs 22.20+. With Node.js 20, skill add-ons are skipped and reported; choose 22 or 24 to get them.
 
 Behavior:
 
-- **Idempotent.** Each step checks the current state first. Re-running `init.sh`, `make ai-setup` or rebuilding the container never duplicates installs. Plugins and skills persist in the `claude_code` volume and are skipped when present; the Claude Code CLI, the agent-browser CLI and its Chrome live in the container and are reinstalled once per new container.
+- **Idempotent.** Each step checks the current state first. Re-running `make init-ai`, `make ai-setup` or rebuilding the container never duplicates installs. Plugins and skills persist in the `claude_code` volume and are skipped when present; the Claude Code CLI, the agent-browser CLI and its Chrome live in the container and are reinstalled once per new container.
 - **Project files are untouched.** ECC and the add-ons are installed at user scope (`~/.claude`), so `.claude/`, `CLAUDE.md`, `AGENTS.md` and the MCP files stay as versioned. Existing skills in `~/.claude/skills` are never overwritten, and an add-on whose name matches one of the project's skills or commands is refused (a user skill would take precedence over the project's).
-- **Partial installs and retries.** Add-ons are installed one by one; a failure doesn't stop the others. `post-create.sh` continues and prints what failed. Fix the cause (usually network or proxy) and run `make ai-setup`: finished parts are skipped.
-- **Changing your mind.** Re-run `./init.sh` (or edit `AI_INSTALL_*`, `AI_ADDONS` and the `ai:claude-extension` line in `devcontainer.json`) and rebuild or run `make ai-setup`. Disabling a choice stops future installs but does not uninstall what is already in the volume. To remove: `claude plugin uninstall ecc@ecc` or `ponytail@ponytail` for plugins; delete the folder under `~/.claude/skills/` for skills.
+- **Partial installs and retries.** Add-ons are installed one by one; a failure doesn't stop the others. `make setup` continues and prints what failed. Fix the cause (usually network or proxy) and run `make ai-setup`: finished parts are skipped.
+- **Changing your mind.** Run `make init-ai` on the host (or edit `AI_INSTALL_*`, `AI_ADDONS` and the `ai:claude-extension` line in `devcontainer.json`) and rebuild or run `make ai-setup`. Disabling a choice stops future installs but does not uninstall what is already in the volume. To remove: `claude plugin uninstall ecc@ecc` or `ponytail@ponytail` for plugins; delete the folder under `~/.claude/skills/` for skills.
 
 **ECC cost and overlaps.** ECC 2.2.3 adds 427 skills and 72 agents, about 35k tokens of always-on context per session (`claude plugin details ecc@ecc`). Its components live under the `ecc:` namespace, so nothing is installed twice, but several overlap with this repository and with the add-ons: `ecc:react-reviewer`, `ecc:typescript-reviewer`, `ecc:a11y-architect`, `ecc:seo-specialist` (agents) and `ecc:seo`, `ecc:accessibility`, `ecc:frontend-design-direction`, `ecc:react-testing` (skills). Don't also run ECC's `install.sh` or `npx ecc-universal` installers: stacking install methods duplicates skills and hooks. How to use ECC with this template: [MANUAL.md, "Use ECC with this template"](MANUAL.md#9-use-ecc-with-this-template).
 
 ### Add-ons
 
-Selected by name or by group in `init.sh`. Groups: `workflow` (ponytail, grill-me, caveman, find-skills), `browser` (agent-browser), `design` (the six design skills), `uizze` (the four UIZZE skills), `seo` (seo-audit, ai-seo); `all` and `none` also work. Default: `ponytail grill-me caveman agent-browser find-skills web-design-guidelines`.
+Selected by name or by group in `make init-ai`. Groups: `workflow` (ponytail, grill-me, caveman, find-skills), `browser` (agent-browser), `design` (the six design skills), `uizze` (the four UIZZE skills), `seo` (seo-audit, ai-seo); `all` and `none` also work. Default: `ponytail grill-me caveman agent-browser find-skills web-design-guidelines`.
 
 | Add-on | Group | Source (license) | Installed as | What it gives you |
 | --- | --- | --- | --- | --- |
@@ -415,7 +526,7 @@ Skills are installed with the official [`skills`](https://github.com/vercel-labs
 
 | Server | Purpose | Prerequisites |
 | --- | --- | --- |
-| `gopls` | Go code intelligence (search, references, diagnostics, vulncheck), started inside `backend/` | None; `gopls` is installed by `post-create.sh`. Pre-approved in `.claude/settings.json` (`enabledMcpjsonServers`) once you accept the folder trust prompt |
+| `gopls` | Go code intelligence (search, references, diagnostics, vulncheck), started inside `backend/` | None; `gopls` is installed by `make setup-go`. Pre-approved in `.claude/settings.json` (`enabledMcpjsonServers`) once you accept the folder trust prompt |
 | `github` | GitHub issues, PRs and code (read-only via `X-MCP-Readonly`) | `GITHUB_PERSONAL_ACCESS_TOKEN` |
 | `context7` | Up-to-date library documentation (React, Vite, TypeScript, Go libraries) | `CONTEXT7_API_KEY` (free key at context7.com) |
 
@@ -438,7 +549,7 @@ To enable a server:
 
 - This is a personal template, meant to evolve over time
 - Default shell inside the container is fish
-- Go versions offered by `init.sh` are the ones with `-trixie` tags on `mcr.microsoft.com/devcontainers/go`
+- Go versions offered by `make init-project` are the ones with `-trixie` tags on `mcr.microsoft.com/devcontainers/go`
 - `gopls` is configured to ignore `frontend/`, so Go tooling stays fast in the monorepo
 - Official Claude Code references: [memory](https://code.claude.com/docs/en/memory), [settings](https://code.claude.com/docs/en/settings), [MCP](https://code.claude.com/docs/en/mcp), [skills](https://code.claude.com/docs/en/skills), [subagents](https://code.claude.com/docs/en/sub-agents), [hooks](https://code.claude.com/docs/en/hooks), [dev containers](https://code.claude.com/docs/en/devcontainer)
 

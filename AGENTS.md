@@ -13,8 +13,8 @@ architecture, shared library
 logging, HTTP server, OIDC, database, pagination and health checks) and a
 React + TypeScript single-page application in `frontend/` (Vite), developed
 in one dev container. A real project is created by cloning the template and
-running `./init.sh`; confirm the product's purpose in `README.md` before
-acting.
+running `make init` on the host; confirm the product's purpose in `README.md`
+before acting.
 
 **Template status.** The structure and tooling are real; the application is
 not wired yet:
@@ -145,14 +145,18 @@ Details and snippets: `.claude/docs/fullstack-integration.md`.
 
 ## Commands
 
-Run inside the dev container from the repository root. `PKG_MANAGER` is set
+Run inside the dev container from the repository root, except `make init`
+and the production image targets, which run on the host. `PKG_MANAGER` is set
 by the build argument in `.devcontainer/docker-compose.yml`. Keep exactly
 one matching lockfile in `frontend/` after setup. Use `pnpm-lock.yaml`
 for pnpm, `package-lock.json` for npm or `bun.lock` for Bun. Check the
-configurator offline with `sh .devcontainer/test-frontend.sh`.
+init steps offline with `sh .devcontainer/test-init.sh` and
+`sh .devcontainer/test-frontend.sh`.
 
 | Task | Command |
 | --- | --- |
+| Configure the template (host) | `make init`; one step: `make init-project`, `init-frontend`, `init-git`, `init-ai`, `init-ruflo` |
+| Apply the configuration (container) | `make setup` (run on creation); one step: `make setup-git`, `setup-proxy`, `setup-go`, `setup-frontend`, `setup-shell` |
 | Backend compile / vet | `cd backend && go build ./... && go vet ./...` |
 | Backend tests (race detector) | `make back-test` (`go test -v -race ./...`) |
 | Backend lint | `make back-lint` (`golangci-lint run`) |
