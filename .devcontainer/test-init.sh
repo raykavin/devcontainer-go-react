@@ -109,6 +109,7 @@ run init-ruflo minimal
 has "$PROFILE" 'minimal'
 only_changed "$PROFILE"
 sums > before
+# shellcheck disable=SC2016  # a literal $ that must be stored quoted
 run init-git 'Ray $HOME' '' '' main
 has "$ENV" "GIT_CONFIG_DEV_USERNAME='Ray \$HOME'"
 only_changed "$ENV"

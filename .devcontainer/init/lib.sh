@@ -6,6 +6,8 @@
 # the current values from the files it edits and offers them as defaults, so
 # re-running a step with the same answers changes nothing.
 
+# The constants below are used by the steps that source this file
+# shellcheck disable=SC2034
 set -e
 
 # Every path below is relative to the repository root
