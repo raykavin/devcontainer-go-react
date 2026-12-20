@@ -6,7 +6,10 @@ VERSION      ?= 1.0.0
 # The Makefile orchestrates; the scripts do the work and can also run alone.
 #   make init   on the host, before the first build: asks the configuration
 #               questions and writes .devcontainer/* (.devcontainer/init/)
-INIT := .devcontainer/init
+#   make setup  inside the dev container, run once by postCreateCommand:
+#               applies that configuration (.devcontainer/setup/)
+INIT  := .devcontainer/init
+SETUP := .devcontainer/setup
 
 .PHONY: help
 help:
@@ -20,6 +23,17 @@ help:
 	@echo "  init-ruflo         Ruflo profile"
 	@echo "  init-summary       Show the current configuration and the manual steps left"
 	@echo "  init-open          Open VS Code inside the dev container"
+	@echo ""
+	@echo "Container setup (inside the dev container; postCreateCommand runs make setup):"
+	@echo "  setup              Run every setup step below (AI tooling and Ruflo never fail it)"
+	@echo "  setup-git          Repository, Git identity, origin and develop branch"
+	@echo "  setup-proxy        Private Go module proxy (only when its variables are set)"
+	@echo "  setup-volumes      Fix the ownership of the named volumes"
+	@echo "  ai-setup           Install/repair optional AI tooling"
+	@echo "  ruflo-setup        Install or verify the selected Ruflo profile"
+	@echo "  setup-go           Backend Go module and development tools"
+	@echo "  setup-frontend     Frontend dependencies with the selected package manager"
+	@echo "  setup-shell        fish configuration and default shell"
 	@echo ""
 	@echo "Development (inside the dev container unless noted):"
 	@echo "  back-run           Run the Go API (go run ./cmd/api in backend/)"
@@ -44,8 +58,6 @@ help:
 	@echo "  ai-prepare-react   Prepare frontend tools in this linked worktree"
 	@echo "  ai-test            Run offline orchestration tests (Node.js)"
 	@echo "  ai-test-cli        Exercise Claude Code with a simulated local provider"
-	@echo "  ai-setup           Install/repair optional AI tooling"
-	@echo "  ruflo-setup        Install or verify the selected Ruflo profile"
 	@echo "  ruflo-status       Check the profile and native storage"
 
 # --- Initialization (host) ------------------------------------------------------
@@ -83,6 +95,49 @@ init-summary:
 
 init-open:
 	@sh $(INIT)/open.sh
+
+# --- Container setup ------------------------------------------------------------
+# Order matters: Git first, the volume ownership before the AI tooling and the
+# frontend install write to ~/.claude, node_modules and the pnpm store, the
+# login shell last. AI tooling and Ruflo are optional: their failure is
+# reported and the setup goes on (retry with make ai-setup or make ruflo-setup).
+.PHONY: setup setup-git setup-proxy setup-volumes setup-go setup-frontend setup-shell require-container
+setup: setup-git setup-proxy
+	@$(MAKE) --no-print-directory ai-setup \
+		|| echo "  AI tooling setup incomplete (see messages above). Retry with: make ai-setup"
+	@$(MAKE) --no-print-directory ruflo-setup \
+		|| echo "  Optional Ruflo setup failed. Retry with: make ruflo-setup"
+	@$(MAKE) --no-print-directory setup-go setup-frontend setup-shell
+	@echo ""
+	@echo "> Setup completed successfully"
+	@echo "  Backend:  make back-run   (http://localhost:3000)"
+	@echo "  Frontend: make front-dev  (http://localhost:8080)"
+
+# These steps change global Git, shell and system settings: never on the host
+setup-git setup-proxy setup-volumes setup-go setup-frontend setup-shell: require-container
+
+require-container:
+	@[ -f /.dockerenv ] || [ -f /run/.containerenv ] || { \
+		echo "make $(MAKECMDGOALS) runs inside the dev container; on the host use make init." >&2; exit 1; }
+
+setup-git:
+	@sh $(SETUP)/git.sh
+
+setup-proxy:
+	@sh $(SETUP)/proxy.sh
+
+# Also runs on every container start (postStartCommand)
+setup-volumes:
+	@sh .devcontainer/post-start.sh
+
+setup-go:
+	@sh $(SETUP)/go.sh
+
+setup-frontend: setup-volumes
+	@sh $(SETUP)/frontend.sh
+
+setup-shell:
+	@sh $(SETUP)/shell.sh
 
 # --- Backend --------------------------------------------------------------------
 .PHONY: back-run
@@ -142,7 +197,7 @@ front-build:
 
 .PHONY: front-build-image
 front-build-image:
-	@PKG_MANAGER="$(PKG_MANAGER)" sh .devcontainer/setup/frontend.sh --check-build
+	@PKG_MANAGER="$(PKG_MANAGER)" sh $(SETUP)/frontend.sh --check-build
 	@docker build -f frontend/Dockerfile \
 		--build-arg PKG_MANAGER=$(PKG_MANAGER) \
 		--build-arg PROJECT_NAME=$(PROJECT_NAME) \
@@ -177,8 +232,8 @@ ai-test-cli:
 	@node --test .claude/tests/cli/smoke.cjs
 
 .PHONY: ai-setup
-ai-setup:
-	@sh .devcontainer/setup/ai.sh
+ai-setup: setup-volumes
+	@sh $(SETUP)/ai.sh
 
 .PHONY: ruflo-setup ruflo-status
 ruflo-setup:

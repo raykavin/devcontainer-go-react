@@ -1,5 +1,7 @@
 #!/bin/sh
-# Host checks only inspect lockfiles. Only post-create installs packages.
+# Frontend dependencies with the PKG_MANAGER selected by make init-frontend.
+# Installs inside the container (make setup-frontend, part of make setup).
+# The --check and --check-build modes run on the host and only inspect lockfiles.
 set -eu
 
 case "${PKG_MANAGER:-}" in

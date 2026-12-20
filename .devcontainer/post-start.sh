@@ -1,5 +1,6 @@
 #!/bin/sh
-# Runs on every container start (and once from post-create.sh).
+# Runs on every container start, and from make setup-volumes before the AI
+# tooling and the frontend install write to these volumes (make setup).
 #
 # Named volumes are created owned by root when their mount point does not exist
 # in the image. Fix only what is wrong, so a healthy start costs a few `stat`

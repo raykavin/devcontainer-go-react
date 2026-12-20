@@ -1,4 +1,4 @@
-# Linked to ~/.config/fish/conf.d/devcontainer.fish by post-create.sh
+# Linked to ~/.config/fish/conf.d/devcontainer.fish by make setup-shell
 
 # Enable auto-cd
 set -g fish_auto_cd 1
