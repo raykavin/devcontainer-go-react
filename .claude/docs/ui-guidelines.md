@@ -87,7 +87,7 @@ Only when the page is public and meant to be found or shared:
 
 ## When to use the design and SEO add-ons
 
-The add-ons are installed per developer (`init.sh`); none of them is
+The add-ons are installed per developer (`make init-ai`); none of them is
 required. Use them when the task calls for them:
 
 | Situation | Add-on | Notes |

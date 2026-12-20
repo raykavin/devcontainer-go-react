@@ -33,7 +33,7 @@ RUN ln -sf /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && rm -rf /usr/local/share/nvm \
     && node --version && npm --version
 
-# Corepack enables pnpm for the workspace user during post-create.
+# Corepack enables pnpm for the workspace user in make setup-frontend.
 FROM frontend-npm AS frontend-pnpm
 
 FROM frontend-npm AS frontend-bun
@@ -53,7 +53,7 @@ RUN ln -snf /usr/share/zoneinfo/${TZ} /etc/localtime \
 RUN mkdir -p /home/vscode/.claude /home/vscode/.local/share/pnpm/store \
     && chown -R vscode:vscode /home/vscode/.claude /home/vscode/.local
 
-# fish becomes the default shell in post-create.sh, after the image is built.
+# fish becomes the default shell in make setup-shell, after the image is built.
 # Changing it here breaks tools that run `su vscode -c "..."` with a POSIX script.
 
 USER vscode

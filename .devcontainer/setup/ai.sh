@@ -2,10 +2,10 @@
 # ============================================================================
 # Optional AI tooling for the dev container (runs inside the container).
 #
-# Called by post-create.sh. Safe to re-run at any time:
-#   make ai-setup      (or)      sh .devcontainer/setup-ai.sh
+# Run by `make setup` when the container is created. Safe to re-run at any time:
+#   make ai-setup      (or)      sh .devcontainer/setup/ai.sh
 #
-# Driven by containerEnv in .devcontainer/devcontainer.json (set by init.sh):
+# Driven by containerEnv in .devcontainer/devcontainer.json (set by make init-ai):
 #   AI_INSTALL_CLAUDE=true  Claude Code CLI. The VS Code extension is listed
 #                           in devcontainer.json and installed by VS Code; it
 #                           bundles its own binary for the chat panel, the CLI
@@ -186,7 +186,7 @@ install_skills() {
     return 0
   fi
   if ! node_at_least "$NODE_MIN_SKILLS"; then
-    warn "$label: the skills installer needs Node.js >= $NODE_MIN_SKILLS (found $(node_version)). Choose Node.js 22 or 24 in init.sh and rebuild."
+    warn "$label: the skills installer needs Node.js >= $NODE_MIN_SKILLS (found $(node_version)). Choose Node.js 22 or 24 with make init-frontend and rebuild."
     return 1
   fi
 
@@ -293,7 +293,7 @@ if [ -n "$failed" ]; then
   warn "Everything else was installed. Fix the issue above (usually network/proxy access) and retry"
   warn "inside the container; finished parts are skipped:"
   warn "    make ai-setup"
-  warn "To disable a component instead, re-run ./init.sh on the host (or edit AI_INSTALL_* /"
+  warn "To disable a component instead, run make init-ai on the host (or edit AI_INSTALL_* /"
   warn "AI_ADDONS in .devcontainer/devcontainer.json) and rebuild the container."
   exit 1
 fi

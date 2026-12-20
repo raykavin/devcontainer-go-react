@@ -21,9 +21,10 @@ real product, without inventing decisions.
 
 ## Notes
 
-- `init.sh` (host) already configured the dev container: project name, Go
+- `make init` (host) already configured the dev container: project name, Go
   version, frontend runtime and manager, Git, timezone and AI tooling. Don't
-  redo that here.
+  redo that here; a single answer can be changed later with its
+  `make init-<step>` target.
 - The Go module path in `backend/go.mod` is still `my-app`; renaming it
   touches every internal import (`go mod edit -module <path>` + rewrite
   imports). Do it first, before adding backend code.

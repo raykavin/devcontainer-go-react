@@ -4,7 +4,7 @@ project. CLAUDE.local.md is gitignored; this example is versioned.
 
   cp CLAUDE.local.example.md CLAUDE.local.md
 
-init.sh creates the copy for you when you enable Claude Code or ECC.
+make init-ai creates the copy for you when you enable Claude Code or ECC.
 
 Claude Code loads CLAUDE.local.md with CLAUDE.md in every session. Block-level
 HTML comments like this one are stripped before loading, so the commented
