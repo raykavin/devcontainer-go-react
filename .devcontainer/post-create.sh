@@ -38,12 +38,8 @@ if git show-ref --verify --quiet "refs/heads/$GIT_INIT_DEFAULT_BRANCH"; then
   git branch --set-upstream-to="origin/$GIT_INIT_DEFAULT_BRANCH" "$GIT_INIT_DEFAULT_BRANCH" 2>/dev/null || true
 fi
 
-if [ -n "$GO_PRIVATE_PROXY_HOST" ] && [ -n "$GO_PRIVATE_PROXY_PORT" ] && [ -n "$GIT_CONFIG_DEV_USERNAME" ] && [ -n "$GIT_CONFIG_TOKEN" ]; then
-  log "Go private proxy env vars detected, running setup/proxy.sh"
-  sh "$WORKSPACE/.devcontainer/setup/proxy.sh"
-else
-  info "Go private proxy env vars not set, skipping setup/proxy.sh"
-fi
+# Skips itself unless every private proxy variable is set
+sh "$WORKSPACE/.devcontainer/setup/proxy.sh"
 
 # node_modules, the pnpm store and the Claude Code state are named volumes,
 # owned by root on first creation. Fixed before the AI tooling step, which
