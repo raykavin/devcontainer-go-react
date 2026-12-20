@@ -5,7 +5,8 @@ unset PKG_MANAGER
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/.devcontainer" "$tmp/frontend" "$tmp/bin"
-cp init.sh Makefile "$tmp/"
+cp Makefile "$tmp/"
+cp -R .devcontainer/init "$tmp/.devcontainer/"
 cp .devcontainer/.env.example .devcontainer/devcontainer.json .devcontainer/docker-compose.yml \
    .devcontainer/ruflo.profile .devcontainer/setup-frontend.sh "$tmp/.devcontainer/"
 cp frontend/package.json "$tmp/frontend/"
@@ -17,9 +18,8 @@ printf '%s\n' '#!/bin/sh' 'echo "$*"' > bin/docker
 chmod +x bin/docker
 
 setup() {
-  # Accept the project, Go, timezone and Git defaults. Disable AI and keep init.sh.
-  { printf '\n\n'; printf '%s\n' "$@"; printf '\n\n\n\n\nn\nn\noff\nn\n'; } |
-    sh init.sh >output 2>&1 || { cat output; exit 1; }
+  # Answer the frontend step: runtime, then Node.js version and package manager.
+  printf '%s\n' "$@" | make --no-print-directory init-frontend >output 2>&1 || { cat output; exit 1; }
 }
 
 check() {
@@ -76,7 +76,7 @@ check pnpm 24
 
 # A stale selection must never cause an automatic lockfile migration.
 echo original > frontend/pnpm-lock.yaml
-if printf '\n\nbun\n' | sh init.sh >output 2>&1; then exit 1; fi
+if printf 'bun\n' | make init-frontend >output 2>&1; then exit 1; fi
 grep -Fq 'frontend/pnpm-lock.yaml' output
 check pnpm 24
 if PKG_MANAGER=bun sh .devcontainer/setup-frontend.sh --check 2>/dev/null; then exit 1; fi
