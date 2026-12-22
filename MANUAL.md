@@ -332,12 +332,16 @@ make ai-rigel
 ```
 
 Each command starts only its own session. You can omit an unused writer.
+For a dedicated code review session, run `make ai-nash` in a fifth terminal.
+Otherwise Polaris delegates Nash's review to the existing `code-reviewer`
+subagent on demand. Use one review route per revision.
+
 Polaris coordinates with Sonnet and the Opus advisor. Sirius owns the Go code
 in `backend/`. Vega handles React and TypeScript in `frontend/`. Each writer gets a fresh
 `--worktree` based on local HEAD. Uncommitted changes stay in the main
-checkout. Rigel reviews the integrated changes there, with no direct
-editing or delegation tools. Bash is available for inspection and tests,
-so review relies on the session following its instructions.
+checkout. Rigel and Nash use that checkout without direct editing or
+delegation tools. They retain Bash, so their instructions limit its use
+to testing and inspection for Rigel and read-only inspection for Nash.
 
 For Vega, `AI_PREPARE_REACT_WORKTREE=1 make ai-vega` opts into the existing
 frontend preparation hook before the first source edit. It requires a
@@ -347,13 +351,22 @@ In Polaris, run `/list-agents` and confirm the local names and working
 directories. Then try the following request.
 
 ```text
-/orchestrate sessions Implement the agreed search contract in the Go handler and React screen, then review both.
+/orchestrate sessions Implement the agreed search contract in the Go handler and React screen, then check the acceptance criteria and review the diff.
 ```
 
 Polaris sends the agreed contract, task ID, baseline, owned paths and checks
 to each selected writer. The writers leave their changes uncommitted.
-Polaris verifies the reports and diffs, integrates them, requests Rigel's
-review and runs `/validate`. Keep worktrees until integration is verified.
+Polaris verifies the reports and integrates the changes. Two independent
+checks can then run in parallel on the same revision.
+
+- **Rigel (QA)** tests behavior against the acceptance criteria. The report
+  includes expected and observed results, failures and skipped checks.
+- **Nash (code review)** checks the diff for correctness, architecture,
+  security risks, performance and test quality. Findings include severity
+  and source locations.
+
+Polaris checks both reports, coordinates fixes and runs `/validate`.
+Keep worktrees until integration is verified.
 For a new baseline, start new writers after closing the old sessions.
 Only publish or merge with explicit approval.
 
@@ -361,12 +374,12 @@ Only publish or merge with explicit approval.
 [local messaging](https://code.claude.com/docs/en/cross-session-messaging).
 The CLI needs access to local sockets. If messaging is unavailable, paste
 each unsent assignment into its intended terminal and return the JSON
-report to Polaris. Pass Rigel's review back the same way. If delivery is
-uncertain, check the receiving terminal before resending. This mode uses
-only the open sessions for assigned work.
+report to Polaris. Relay QA and dedicated code review reports separately.
+If delivery is uncertain, check the receiving terminal before resending
+or switching to a subagent.
 
 **Custom names** are optional. Set any of `AI_POLARIS_NAME`,
-`AI_SIRIUS_NAME`, `AI_VEGA_NAME` and `AI_RIGEL_NAME` in
+`AI_SIRIUS_NAME`, `AI_VEGA_NAME`, `AI_RIGEL_NAME` and `AI_NASH_NAME` in
 `.devcontainer/.env.local` and rebuild, or export the same values in all
 terminals before launch. For example, `export AI_POLARIS_NAME=Orion`
 renames the lead while the command stays `make ai-polaris`. Use distinct

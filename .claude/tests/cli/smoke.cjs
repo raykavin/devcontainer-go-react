@@ -60,6 +60,7 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
     const args = { mode, base, tasks, scope: 'fixture', approved: true, security: true, ui: react,
       hypotheses: ['race', 'stale config'] }
     const sent = new Set()
+    let nativeReviews = 0
     let peerReceived = false, childCalled = false, writerRefused = false, writerStarted = false
     function choose(request) {
       const messages = JSON.stringify(request.messages)
@@ -69,6 +70,16 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
       const call = (id, name, input) => {
         sent.add(id)
         return { type: 'tool_use', id: 'toolu_' + id, name, input }
+      }
+      if (mode === 'sessions') {
+        if (messages.includes('four-terminal-request') && !sent.has('nash'))
+          return call('nash', 'Agent', { subagent_type: 'code-reviewer',
+            prompt: 'fixture-native-review', description: 'Review integrated diff' })
+        if (messages.includes('fixture-native-review') && !messages.includes('four-terminal-request') &&
+            !tools.includes('Write') && !tools.includes('Edit')) {
+          nativeReviews++
+          return { type: 'text', text: 'Fixture review complete.' }
+        }
       }
       if (main && !sent.has('start')) {
         if (mode === 'hierarchical' || mode === 'mesh') {
@@ -148,7 +159,7 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
       // exercise the fallback without discovering or contacting live sessions.
       fs.writeFileSync(join(home, 'claude'), `#!/bin/sh
 export PATH="$ORIGINAL_PATH"
-exec claude -p "$REQUEST" --verbose --output-format stream-json --strict-mcp-config --max-turns 4 --allowedTools Write "$@" </dev/null
+exec claude -p "$REQUEST" --verbose --output-format stream-json --strict-mcp-config --max-turns 4 --allowedTools Write Agent "$@" </dev/null
 `, { mode: 0o755 })
       async function launch(profile, prompt) {
         const { stdout } = await run('make', ['-s', 'ai-' + profile], {
@@ -159,12 +170,13 @@ exec claude -p "$REQUEST" --verbose --output-format stream-json --strict-mcp-con
         const { tools, cwd: tree } = events.find(e => e.subtype === 'init')
         const result = events.find(e => e.type === 'result' && e.subtype === 'success')
         assert.ok(result)
+        const writer = profile === 'sirius' || profile === 'vega'
         if (profile !== 'polaris') {
           assert.ok(!tools.includes('Agent') && !tools.includes('Task') && !tools.includes('Workflow'))
-          assert.equal(tools.includes('Write'), profile !== 'rigel')
-          assert.equal(tools.includes('Edit'), profile !== 'rigel')
+          assert.equal(tools.includes('Write'), writer)
+          assert.equal(tools.includes('Edit'), writer)
         }
-        if (profile === 'polaris' || profile === 'rigel') assert.equal(tree, cwd)
+        if (!writer) assert.equal(tree, cwd)
         return { tree, report: result.result }
       }
       const writers = await Promise.all(tasks.map((task, i) =>
@@ -183,7 +195,13 @@ exec claude -p "$REQUEST" --verbose --output-format stream-json --strict-mcp-con
       }
       const relay = writers.map(w => w.report).join('\n')
       await launch('polaris', 'Check these reports. ' + relay)
-      await launch('rigel', 'Review this evidence. ' + relay)
+      await Promise.all([
+        launch('rigel', 'Verify acceptance criteria. ' + relay),
+        launch('nash', 'Review the integrated diff. ' + relay),
+      ])
+      assert.equal(nativeReviews, 0)
+      await launch('polaris', 'four-terminal-request ' + relay)
+      assert.equal(nativeReviews, 1)
       assert.equal(git('status', '--porcelain'), '')
       return
     }

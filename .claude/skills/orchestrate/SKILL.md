@@ -16,7 +16,8 @@ only observed delegations. Ruflo provides optional memory and routing.
 
 For `sessions`, coordinate only from the Polaris profile. Read the **Existing
 sessions** section in `.claude/docs/orchestration.md` before dispatch.
-Use its local messaging and review steps in place of native worker dispatch.
+Use its local dispatch rules. Require separate QA and code review reports
+from the same integrated changes. Use exactly one route for Nash's review.
 
 ## Dispatch rules
 

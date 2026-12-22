@@ -49,7 +49,7 @@ test('make ai stays unchanged and named profiles propagate CLI failures', t => {
 test('only the lead coordinates, only writers get a worktree and edit tools', t => {
   const { args, commit } = fixture(t)
   commit()
-  for (const name of ['Polaris', 'Sirius', 'Vega', 'Rigel']) {
+  for (const name of ['Polaris', 'Sirius', 'Vega', 'Rigel', 'Nash']) {
     const argv = args('ai-' + name.toLowerCase())
     const flag = key => argv[argv.indexOf(key) + 1]
     const writer = name === 'Sirius' || name === 'Vega'
@@ -68,10 +68,36 @@ test('only the lead coordinates, only writers get a worktree and edit tools', t 
     for (const tool of ['Read', 'ListAgents', 'SendMessage']) assert.ok(tools.includes(tool))
     for (const tool of ['Agent', 'Task', 'Workflow']) assert.ok(!tools.includes(tool))
     for (const tool of ['Edit', 'Write']) assert.equal(tools.includes(tool), writer)
-    const agent = !writer ? 'code-reviewer' : react && name === 'Vega' ? 'react-implementer' : 'go-implementer'
-    assert.ok(prompt.includes('.claude/agents/' + agent + '.md'))
-    if (writer) assert.match(prompt, name === 'Sirius' ? /You own Go/ : react ? /You own React/ : /You own Go adapters/)
+    if (writer) {
+      const agent = react && name === 'Vega' ? 'react-implementer' : 'go-implementer'
+      assert.ok(prompt.includes('.claude/agents/' + agent + '.md'))
+      assert.match(prompt, name === 'Sirius' ? /You own Go/ : react ? /You own React/ : /You own Go adapters/)
+    } else {
+      assert.equal(flag('--disallowedTools'), 'mcp__*')
+    }
   }
+})
+
+test('Nash reviews the diff while Rigel verifies acceptance criteria', t => {
+  const { args } = fixture(t)
+  const env = { AI_RIGEL_NAME: 'Tester', AI_NASH_NAME: 'Reviewer' }
+  function prompt(target, name) {
+    const argv = args(target, env)
+    assert.equal(argv[argv.indexOf('--name') + 1], name)
+    const instructions = argv[argv.indexOf('--append-system-prompt') + 1]
+    assert.match(instructions, /QA=Tester, code review=Reviewer/)
+    return instructions
+  }
+  const review = prompt('ai-nash', 'Reviewer')
+  const qa = prompt('ai-rigel', 'Tester')
+  assert.match(review, /\.claude\/agents\/code-reviewer\.md/)
+  assert.match(review, /read-only inspection/)
+  assert.doesNotMatch(qa, /code-reviewer\.md/)
+  assert.match(qa, /acceptance criteria/)
+  assert.match(qa, /expected and observed results/)
+  const lead = prompt('ai-polaris', 'Polaris')
+  assert.match(lead, /Reviewer has no open session/)
+  assert.match(lead, /native code-reviewer once/)
 })
 
 test('custom labels reach the lead and worker without changing role or worktree', t => {
@@ -88,8 +114,9 @@ test('custom labels reach the lead and worker without changing role or worktree'
 
 test('unsafe or duplicate labels and an unborn writer baseline stop before launch', t => {
   const { launch } = fixture(t)
-  for (const result of [launch('ai-vega'), ...['--help', 'a/b', 'rigel', 'a\nb'].map(
-    name => launch('ai-polaris', { AI_SIRIUS_NAME: name }))]) {
+  const invalid = ['--help', 'a/b', 'rigel', 'nash', 'a\nb'].map(
+    name => launch('ai-polaris', { AI_SIRIUS_NAME: name }))
+  for (const result of [launch('ai-vega'), launch('ai-nash', { AI_NASH_NAME: 'rIgEl' }), ...invalid]) {
     assert.notEqual(result.status, 0)
     assert.equal(result.stdout, '')
   }
