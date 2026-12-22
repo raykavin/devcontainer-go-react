@@ -55,6 +55,12 @@ procedures that Claude should also pick up on its own belong in skills.
 
 ## Subagents (`.claude/agents/`)
 
+Optional named sessions use `/orchestrate sessions` from Polaris. Sirius and
+Vega implement in separate worktrees. Rigel tests acceptance criteria.
+Nash reviews the integrated diff in a dedicated session or via one native
+`code-reviewer` call. This satisfies the general review below. Keep required
+specialist reviews. Only the coordinator delegates.
+
 `make ai` runs Sonnet with Opus as its advisor. The main session owns
 integration and final validation. Keep simple changes direct. For useful
 independent work or explicit coordination use `/orchestrate`. Assign only

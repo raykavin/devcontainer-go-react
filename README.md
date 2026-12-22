@@ -143,7 +143,7 @@ The dev container runs `make setup` once, when it is created (`postCreateCommand
 
 ### Reuse in an existing project
 
-Copy `.devcontainer/`, `frontend/bunfig.toml` for Bun, `Makefile`, `AGENTS.md`, `CLAUDE.md`, `.claude/` and `.mcp.example.json` into any project that follows the `backend/` + `frontend/` layout, then adapt `AGENTS.md` (structure, commands, template status) and the `paths:` of the rules to that project. `make setup` skips every step whose result already exists (`.git`, `go.mod`, Go tools, installed AI tooling). Details: [MANUAL.md, "Adapt the template to a new project"](MANUAL.md#11-adapt-the-template-to-a-new-project).
+Copy `.devcontainer/`, `scripts/sh/ai-session.sh`, `frontend/bunfig.toml` for Bun, `Makefile`, `AGENTS.md`, `CLAUDE.md`, `.claude/` and `.mcp.example.json` into any project that follows the `backend/` + `frontend/` layout, then adapt `AGENTS.md` (structure, commands, template status) and the `paths:` of the rules to that project. `make setup` skips every step whose result already exists (`.git`, `go.mod`, Go tools, installed AI tooling). Details: [MANUAL.md, "Adapt the template to a new project"](MANUAL.md#11-adapt-the-template-to-a-new-project).
 
 ## Initialization and setup
 
@@ -392,6 +392,25 @@ See [orchestration examples and limits](.claude/docs/orchestration.md)
 for the optional `/orchestrated-run` workflow, test commands and recovery.
 Use `make ai-test` for offline checks or `make ai-test-cli` for a runtime
 check with synthetic responses. Neither needs provider credentials.
+
+### Optional named sessions
+
+Open one terminal per role in the same dev container. Each target launches
+one Claude Code session. No new dependencies, services or automatic startup.
+
+| Command | Responsibility | Checkout |
+| --- | --- | --- |
+| `make ai-polaris` | Coordinate tasks, integrate changes and validate | Main |
+| `make ai-sirius` | Go code in `backend/` | New worktree |
+| `make ai-vega` | React and TypeScript in `frontend/` | New worktree |
+| `make ai-rigel` | Verify acceptance criteria and regressions | Main |
+| `make ai-nash` | Review code, architecture and test quality | Main (optional) |
+
+In Polaris, use `/orchestrate sessions <task>`. With four terminals, Polaris
+uses the existing `code-reviewer` subagent for Nash's review. Open
+`make ai-nash` for a dedicated fifth terminal. Rigel handles QA in both modes.
+For the existing single-session workflow, keep using `make ai`.
+See [setup, custom names and manual handoff](MANUAL.md#named-sessions).
 
 ### Context, costs and review
 

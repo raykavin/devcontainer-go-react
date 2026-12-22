@@ -141,3 +141,15 @@ test('a missing, mixed or uncommitted lockfile never starts an install', t => {
   run(2)
   assert.ok(!fs.existsSync(log))
 })
+
+test('standalone Vega uses the same opt-in and linked worktree checks', t => {
+  const { run, log, worker } = fixture(t)
+  const standalone = { agent_type: undefined }
+  const env = { AI_REACT_SESSION: '1', CLAUDE_PROJECT_DIR: worker }
+  run(0, standalone, { ...env, AI_PREPARE_REACT_WORKTREE: '' })
+  run(0, { ...standalone, agent_id: 'unrelated' }, env)
+  run(0, { agent_type: 'go-implementer' }, env)
+  assert.ok(!fs.existsSync(log))
+  run(0, standalone, env)
+  assert.ok(fs.existsSync(log))
+})

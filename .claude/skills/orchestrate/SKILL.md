@@ -1,7 +1,7 @@
 ---
 name: orchestrate
-description: Coordinate independent implementation, complex cross-package work, staged dependent changes, or competing debugging hypotheses with project-native Claude subagents. Use only when delegation has a concrete benefit; routine fixes stay in the main session.
-argument-hint: "[auto|workers|pipeline|compare|swarm|mesh|hierarchical] task"
+description: Coordinate independent implementation, complex cross-package work, staged dependent changes, or competing debugging hypotheses with native subagents or explicitly requested local sessions. Use only when delegation has a concrete benefit; routine fixes stay in the main session.
+argument-hint: "[auto|sessions|workers|pipeline|compare|swarm|mesh|hierarchical] task"
 ---
 
 # Orchestrate development
@@ -9,13 +9,20 @@ argument-hint: "[auto|workers|pipeline|compare|swarm|mesh|hierarchical] task"
 Request: $ARGUMENTS
 
 The main session owns coordination and integration. Preserve AGENTS.md,
-approval gates, existing architecture and user work. Use native Agent calls
+approval gates, existing architecture and user work. Use existing local
+sessions only for the sessions pattern. Otherwise use native Agent calls
 or the saved /orchestrated-run workflow when explicitly requested. Report
 only observed delegations. Ruflo provides optional memory and routing.
 
+For `sessions`, coordinate only from the Polaris profile. Read the **Existing
+sessions** section in `.claude/docs/orchestration.md` before dispatch.
+Use its local dispatch rules. Require separate QA and code review reports
+from the same integrated changes. Use exactly one route for Nash's review.
+
 ## Dispatch rules
 
-Use `auto` unless a pattern is requested. For `swarm` use the bounded
+Use `auto` unless a pattern is requested or the launch profile specifies one.
+For `swarm` use the bounded
 `compare` recipe. For `pipeline`, pass actual outputs from each stage to
 the next. Stop dependent steps on missing, rejected or failed inputs.
 Reserve the following two read-only modes for explicit requests.

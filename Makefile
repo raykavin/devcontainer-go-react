@@ -55,6 +55,11 @@ help:
 	@echo ""
 	@echo "AI tooling (inside the dev container):"
 	@echo "  ai                 Start Claude Code with Sonnet and an Opus advisor"
+	@echo "  ai-polaris         Coordinate open sessions in the main checkout"
+	@echo "  ai-sirius          Go backend in backend/ (new worktree)"
+	@echo "  ai-vega            React and TypeScript in frontend/ (new worktree)"
+	@echo "  ai-nash            Review the integrated diff (optional fifth terminal)"
+	@echo "  ai-rigel           Test acceptance criteria and regressions"
 	@echo "  ai-prepare-react   Prepare frontend tools in this linked worktree"
 	@echo "  ai-test            Run offline orchestration tests (Node.js)"
 	@echo "  ai-test-cli        Exercise Claude Code with a simulated local provider"
@@ -218,6 +223,10 @@ lint: back-lint front-lint
 .PHONY: ai
 ai:
 	@claude --model sonnet --advisor opus
+
+.PHONY: ai-polaris ai-sirius ai-vega ai-rigel ai-nash
+ai-polaris ai-sirius ai-vega ai-rigel ai-nash:
+	@sh scripts/sh/ai-session.sh $(@:ai-%=%)
 
 .PHONY: ai-prepare-react
 ai-prepare-react:

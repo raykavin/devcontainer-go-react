@@ -34,17 +34,21 @@ function respond(res, model, block) {
   res.end()
 }
 
-for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarchical']) {
+for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarchical', 'sessions']) {
   test('Claude CLI with simulated provider: ' + mode, async t => {
     const home = fs.mkdtempSync(join(tmpdir(), 'orchestration-'))
     const cwd = join(home, 'project')
     t.after(() => fs.rmSync(home, { recursive: true, force: true }))
-    const env = { HOME: home, PATH: process.env.PATH }
+    const env = { HOME: home, TMPDIR: home, PATH: process.env.PATH }
     const git = (...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim()
     for (const item of ['agents', 'workflows', 'skills/orchestrate', 'settings.json', 'hooks']) {
       fs.cpSync(join(src, item), join(cwd, '.claude', item), { recursive: true })
     }
     fs.copyFileSync(join(src, '../.gitignore'), join(cwd, '.gitignore'))
+    if (mode === 'sessions') {
+      for (const file of ['Makefile', 'scripts/sh/ai-session.sh'])
+        fs.cpSync(join(src, '..', file), join(cwd, file))
+    }
     git('init', '-q', '-b', 'main')
     git('add', '.')
     const commit = () => git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
@@ -56,6 +60,7 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
     const args = { mode, base, tasks, scope: 'fixture', approved: true, security: true, ui: react,
       hypotheses: ['race', 'stale config'] }
     const sent = new Set()
+    let nativeReviews = 0
     let peerReceived = false, childCalled = false, writerRefused = false, writerStarted = false
     function choose(request) {
       const messages = JSON.stringify(request.messages)
@@ -66,6 +71,16 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
         sent.add(id)
         return { type: 'tool_use', id: 'toolu_' + id, name, input }
       }
+      if (mode === 'sessions') {
+        if (messages.includes('four-terminal-request') && !sent.has('nash'))
+          return call('nash', 'Agent', { subagent_type: 'code-reviewer',
+            prompt: 'fixture-native-review', description: 'Review integrated diff' })
+        if (messages.includes('fixture-native-review') && !messages.includes('four-terminal-request') &&
+            !tools.includes('Write') && !tools.includes('Edit')) {
+          nativeReviews++
+          return { type: 'text', text: 'Fixture review complete.' }
+        }
+      }
       if (main && !sent.has('start')) {
         if (mode === 'hierarchical' || mode === 'mesh') {
           return call('start', 'Agent', { subagent_type: mode === 'mesh' ? 'peer-analyst' : 'domain-lead',
@@ -73,7 +88,7 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
         }
         return call('start', 'Workflow', { name: 'orchestrated-run', args })
       }
-      if (mode === 'workers' && !tools.includes('Workflow') && tools.includes('Write')) {
+      if ((mode === 'workers' || mode === 'sessions') && !tools.includes('Workflow') && tools.includes('Write')) {
         const task = tasks.find(t => messages.includes(t.paths[0]))
         if (task && !sent.has(task.id)) return call(task.id, 'Write', {
           file_path: task.paths[0], content: task.role === 'go' ? 'package internal\n' : 'export const marker = true\n',
@@ -115,7 +130,7 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
         ? ['Checked .claude/settings.json:1 "permissions": {"allow": ["Bash(go test *)"], "deny": ["Read(./.env)"]}.']
         : ['Synthetic evidence from .claude/settings.json:1']
       const data = { taskId, status: 'done', evidence, risks: [] }
-      if (mode === 'workers') {
+      if (mode === 'workers' || mode === 'sessions') {
         const task = tasks.find(t => t.id === taskId)
         const worktree = git('worktree', 'list', '--porcelain').split('\n')
           .filter(line => line.startsWith('worktree ')).map(line => line.slice(9))
@@ -137,12 +152,65 @@ for (const mode of ['workers', 'pipeline', 'compare', 'review', 'mesh', 'hierarc
     })
     await new Promise((ok, fail) => server.once('error', fail).listen(0, '127.0.0.1', ok))
     t.after(() => server.close())
+    const provider = { ...env, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+      ANTHROPIC_API_KEY: 'synthetic-test-only', ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + server.address().port }
+    if (mode === 'sessions') {
+      // Run the real Make targets non-interactively. Relay reports as text to
+      // exercise the fallback without discovering or contacting live sessions.
+      fs.writeFileSync(join(home, 'claude'), `#!/bin/sh
+export PATH="$ORIGINAL_PATH"
+exec claude -p "$REQUEST" --verbose --output-format stream-json --strict-mcp-config --max-turns 4 --allowedTools Write Agent "$@" </dev/null
+`, { mode: 0o755 })
+      async function launch(profile, prompt) {
+        const { stdout } = await run('make', ['-s', 'ai-' + profile], {
+          cwd, timeout: 45000, env: { ...provider, REQUEST: prompt,
+            PATH: home + ':' + env.PATH, ORIGINAL_PATH: env.PATH },
+        })
+        const events = stdout.trim().split('\n').map(line => JSON.parse(line))
+        const { tools, cwd: tree } = events.find(e => e.subtype === 'init')
+        const result = events.find(e => e.type === 'result' && e.subtype === 'success')
+        assert.ok(result)
+        const writer = profile === 'sirius' || profile === 'vega'
+        if (profile !== 'polaris') {
+          assert.ok(!tools.includes('Agent') && !tools.includes('Task') && !tools.includes('Workflow'))
+          assert.equal(tools.includes('Write'), writer)
+          assert.equal(tools.includes('Edit'), writer)
+        }
+        if (!writer) assert.equal(tree, cwd)
+        return { tree, report: result.result }
+      }
+      const writers = await Promise.all(tasks.map((task, i) =>
+        launch(i ? 'vega' : 'sirius', 'Handoff ID: ' + task.id + '. Write ' + task.paths[0])))
+      assert.notEqual(writers[0].tree, writers[1].tree)
+      for (const [i, { tree, report }] of writers.entries()) {
+        assert.notEqual(tree, cwd)
+        assert.equal(git('-C', tree, 'rev-parse', 'HEAD'), base)
+        const handoff = JSON.parse(report)
+        assert.equal(handoff.worktree, tree)
+        assert.equal(handoff.taskId, tasks[i].id)
+        assert.equal(handoff.status, 'done')
+        assert.equal(handoff.baseline, base)
+        assert.ok(!fs.existsSync(join(tree, tasks[1 - i].paths[0])))
+        assert.ok(fs.existsSync(join(tree, tasks[i].paths[0])))
+      }
+      const relay = writers.map(w => w.report).join('\n')
+      await launch('polaris', 'Check these reports. ' + relay)
+      await Promise.all([
+        launch('rigel', 'Verify acceptance criteria. ' + relay),
+        launch('nash', 'Review the integrated diff. ' + relay),
+      ])
+      assert.equal(nativeReviews, 0)
+      await launch('polaris', 'four-terminal-request ' + relay)
+      assert.equal(nativeReviews, 1)
+      assert.equal(git('status', '--porcelain'), '')
+      return
+    }
     const { stdout } = await run('claude', ['-p', 'fixture-request', '--model', 'sonnet',
-      '--verbose', '--output-format', 'stream-json', '--no-session-persistence', '--strict-mcp-config',
+      // Keep workflow output available until the assertions read it. HOME is disposable.
+      '--verbose', '--output-format', 'stream-json', '--strict-mcp-config',
       '--allowedTools', 'Workflow(orchestrated-run)', 'Agent', 'SendMessage',
       ...(mode === 'workers' ? ['Write'] : []), '--max-turns', '7'],
-    { cwd, timeout: 45000, env: { ...env, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
-      ANTHROPIC_API_KEY: 'synthetic-test-only', ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + server.address().port } })
+    { cwd, timeout: 45000, env: provider })
     const events = stdout.trim().split('\n').map(line => JSON.parse(line))
     assert.ok(events.some(e => e.type === 'result' && e.subtype === 'success'))
     if (mode === 'mesh') return assert.ok(peerReceived, 'peer did not receive evidence from the other peer')
