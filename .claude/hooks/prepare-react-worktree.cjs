@@ -75,7 +75,8 @@ function main() {
   if (!manual) {
     if (process.env.AI_PREPARE_REACT_WORKTREE !== '1') return
     event = JSON.parse(fs.readFileSync(0, 'utf8'))
-    if (event.agent_type !== 'react-implementer') return
+    const standalone = process.env.AI_REACT_SESSION === '1' && !event.agent_id && !event.agent_type
+    if (!standalone && event.agent_type !== 'react-implementer') return
   }
   // Anchor discovery in the trusted project. Never run Git in a directory
   // obtained only from tool_input or assume .claude/worktrees is a checkout.
